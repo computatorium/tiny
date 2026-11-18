@@ -1,0 +1,648 @@
+.Dd November 17, 2026
+.Dt PST 1
+.Os
+.Sh NAME
+.Nm pst
+.Nd capture screenshots, record screen video, and pick colors
+.Sh SYNOPSIS
+.Nm
+.Op Fl chilpsvV
+.Op Fl -copy
+.Op Fl -no-copy
+.Op Fl d Ar secs
+.Op Fl q Ar quality
+.Op Fl -
+.Op Ar source
+.Op Ar destination
+.Nm
+.Cm help
+.Op Ar topic
+.Nm
+.Fl h | Fl -help
+.Op Ar topic
+.Nm
+.Ar topic
+.Fl h | Fl -help
+.Nm
+.Cm config
+.Nm
+.Fl -formats
+.Nm
+.Cm record
+.Op Fl c
+.Op Fl s
+.Op Fl -fps Ar n
+.Op Fl -duration Ar secs
+.Op Fl -stop-stdin
+.Op Fl -
+.Op Ar source
+.Op Ar file.mp4 | dir/
+.Sh DESCRIPTION
+With no arguments, the
+.Nm
+command captures all screens and writes a PNG file in the current directory.
+The desktop launcher selects a region or window and opens the screenshot in
+.Xr im 1 .
+.Pp
+.Dl $ pst
+.Pp
+The positional arguments may appear anywhere among the options.
+Short options bundle
+.Pq Fl cd2 ,
+and an option argument may be attached or separate
+.Pq Fl d2 , Fl d Ar 2 .
+Long options take their argument after an equals sign
+.Pq Fl -delay Ns = Ns 2
+or as the next word
+.Pq Fl -delay Ar 2 .
+.Ql --
+ends the options.
+.Pp
+Omit the source to capture all screens when using a recognized destination.
+.Pp
+.Dl $ pst +
+.Dl $ pst im
+.Dl $ pst shot.jxl
+.Pp
+An argument counts as a lone
+.Ar destination
+when it is
+.Ql im ,
+.Ql -
+or
+.Ql + ,
+.Ql -.ext
+or
+.Ql +.ext ,
+ends in
+.Ql /
+.Pq Windows also accepts a backslash ,
+or has a recognized screenshot extension, such as
+.Ql .png ,
+.Ql .jpg ,
+or
+.Ql .webp .
+Any other lone argument is a
+.Ar source .
+Thus
+.Ql pst notes.md
+searches for a window and
+.Ql pst notes.png
+writes a file.
+To capture a window whose query looks like a
+.Ar destination ,
+give both arguments:
+.Ql pst notes.png out.png .
+.Pp
+When
+.Ar destination
+is a file,
+.Nm
+prints its path on standard output unless
+.Fl s
+is given.
+Writing to standard output or copying to the clipboard omits the status
+message.
+Diagnostics, prefixed with
+.Ql pst\&: ,
+go to standard error.
+.Pp
+Automatically named files never replace an existing file.
+A second capture
+in the same second becomes
+.Pa pst-...-2.png .
+.Pp
+Run pstray to capture from the menu bar or system tray.
+Save a screenshot
+as a file, copy it to the clipboard, or open it in im.
+While a capture is active, its menu offers
+.Dq Cancel Capture .
+Choose
+.Dq Start at Login
+to open the tray automatically when you sign in.
+Choose it again to turn it off.
+.Sh RECORDING
+.Cm pst record
+records screen video to MP4 without audio.
+Omit the destination for a timestamped file in the current directory,
+or give an existing directory ending in a slash.
+Use
+.Ql .mp4
+for an automatically named recording.
+Recordings never replace an existing file.
+If the completed recording cannot be moved into place,
+.Nm
+reports the path to its temporary copy.
+.Pp
+Press Enter or Ctrl-C to stop recording and finalize the file.
+In pstray, choose Stop Recording.
+For scripts,
+.Fl -duration
+stops after the specified interval, and
+.Fl -stop-stdin
+stops on input or end of file on standard input.
+.Pp
+Use
+.Ql :N
+for a numbered display,
+.Ql @
+for interactive selection, or give a region in desktop coordinates.
+A window selection records its initial rectangle.
+On macOS a recording must fit within one display.
+Without a source, the Wayland portal presents its monitor chooser.
+Interactive region selection requires a native picker.
+On portal-only desktops, give explicit geometry to crop the chosen monitor.
+.Pp
+macOS records with ScreenCaptureKit and AVFoundation.
+Windows and X11 require FFmpeg.
+Wayland can use the ScreenCast portal with PipeWire and GStreamer,
+or the native capture backend with FFmpeg when available.
+.Pp
+.Fl -fps Ar n
+accepts integers from 1 through 120 (default 30).
+.Fl -duration Ar secs
+accepts any finite positive number of seconds, including fractions.
+Both options also accept
+.Ql --name=value .
+.Fl c
+or
+.Fl -cursor
+includes the pointer when supported.
+.Fl s
+or
+.Fl -silent
+suppresses the saved path.
+.Pp
+.Dl $ pst record --fps 30 --duration 5 :0 demo.mp4
+.Dl $ pst record @ clips/
+.Sh HELP
+Use
+.Ql pst help ,
+.Ql pst -h ,
+or
+.Ql pst --help
+for an overview.
+Common topics include
+.Cm capture , source , picker , destination , formats ,
+and
+.Cm options .
+.Ql pst help options
+summarizes screenshot options.
+.Ql pst record --help
+shows recording options.
+Use
+.Ql pst help topics
+to list all topic names.
+Options also work as topics, for example
+.Ql pst help -q .
+An unknown topic after
+.Cm help
+or
+.Fl h
+produces a usage error, as do extra help arguments.
+.Pp
+To capture a window matching the literal query
+.Cm help ,
+end option parsing before the query:
+.Pp
+.Dl $ pst -\&- help shot.png
+.Sh SOURCE
+.Ar source
+selects what to capture.
+It defaults to
+.Ql \&: .
+.Bl -tag -width "WxH+X+Y"
+.It Ql \&:
+All screens.
+.It Ql \&: Ns Ar N
+Screen
+.Ar N ,
+numbered as in
+.Fl l .
+.It Ql \&.
+The focused window.
+On Wayland, the picker opens if the compositor cannot identify or capture
+the focused window.
+The portal backend opens the desktop chooser.
+.It Ql @
+Interactive picker.
+The picker shows a crosshair and magnifier.
+Drag to select a region, or click to take the window under the cursor.
+Press Space to toggle window snapping.
+On Wayland the compositor does not reveal window positions, so the
+picker selects regions only.
+The arrow keys nudge the cursor.
+Press Enter to capture the highlighted window.
+With no window highlighted,
+press Enter to start a region, use the arrow keys to size it, and press
+Enter again to capture it.
+The screenshot readout shows output dimensions in pixels and desktop X/Y.
+The recording picker shows the desktop rectangle as
+.Li WxH+X+Y .
+Escape or a right click cancels and
+.Nm
+exits with status 1.
+.It Ar ID
+The window with the numeric id shown by
+.Fl l .
+On Wayland the id is derived from the compositor's window identifier and
+stays the same while the window exists.
+.It Ar W Ns x Ns Ar H Ns + Ns Ar X Ns + Ns Ar Y
+A fixed rectangle in global desktop coordinates.
+The offsets locate its upper-left corner and may be negative.
+Use points on macOS and logical coordinates on Wayland.
+.It Ar query
+Any other text is a fuzzy query matched against application names and
+window titles.
+The match can use abbreviations and tolerates some typos and changes in
+word order.
+.Ql pst term
+captures a terminal,
+.Ql pst ff
+captures Firefox, and
+.Ql pst \(dqpr review\(dq
+can match a title such as
+.Dq Pull request review .
+With
+.Fl v ,
+.Nm
+reports the scores of the two best matches, when available.
+.El
+.Pp
+Under xdg-desktop-portal,
+.Ql \&.
+and
+.Ql @
+use the portal's own interactive dialog.
+.Sh DESTINATION
+.Ar destination
+selects where the image goes.
+It defaults to
+.Pa pst-%Y%m%d-%H%M%S.png
+in the current directory.
+.Bl -tag -width "name.ext"
+.It Ar name.ext
+Write an image in the format selected by its extension.
+Run
+.Ql pst --formats
+to see the available formats.
+An explicit filename can replace an existing file.
+If you supply both arguments, a destination without an extension gets
+.Ql .png .
+.It Pa .ext
+An automatically named file of that type, for example
+.Ql .jpg .
+.It Ar dir/
+An automatically named png file in
+.Ar dir ,
+which must exist.
+.It Cm - No or Cm -.ext
+Write the image to standard output, as png or as the type given.
+.It Cm + No or Cm +.ext
+Copy the image to the clipboard.
+.It Cm im
+Open the screenshot in the im viewer without saving it.
+The handoff sends the RGB pixels as a binary PPM (P6) stream.
+pst looks for im beside pst,
+in the neighboring macOS
+.Pa im.app ,
+then at
+.Pa ../im/im
+(with .exe on Windows), then on PATH.
+.Ql Opened in im
+is printed unless
+.Fl s
+is given.
+pst waits up to ten seconds for the viewer window to open.
+This destination requires a graphical session and matching pst and im versions.
+For terminal viewing use
+.Ql pst @ - | im t - .
+Use
+.Ql pst : ./im
+to save all screens in a file named im.png.
+.El
+.Pp
+Use
+.Fl -copy
+with a file, standard output, or the im viewer to also copy a PNG of the
+screenshot to the clipboard.
+Both outputs are attempted, and failure of either gives exit status 1.
+.Pp
+.Xr strftime 3
+conversions in
+.Ar destination
+are expanded, as in
+.Ql %Y-%m-%d.png .
+Supported conversion letters are
+.Ql aAbBCcdDeFgGHIjmMnprRStTuUVwWxXyYzZ
+and
+.Ql % ,
+subject to the platform's
+.Xr strftime 3
+support.
+Other percent signs are literal.
+Expansion does not support flags, widths, or E/O modifiers.
+The destination pattern and its expanded path must each fit in 1023 bytes;
+the operating system's path and component limits may be shorter.
+.Pp
+Text color is enabled only for terminal streams
+(VT-capable consoles on Windows).
+.Ev NO_COLOR
+(including an empty value) or
+.Ev TERM=dumb
+disables color.
+.Ev FORCE_COLOR
+does not override this; redirected streams and image output stay uncolored.
+.Sh OPTIONS
+.Bl -tag -width Ds
+.It Fl c , -cursor
+Include the pointer when the capture backend supports it.
+.It Fl -copy
+Copy a PNG of the screenshot in addition to the chosen output.
+See
+.Sx DESTINATION .
+.It Fl d Ar secs , Fl -delay Ns = Ns Ar secs
+Wait
+.Ar secs
+seconds before capturing.
+Fractions are accepted; the allowed range is 0 to 604800 seconds.
+.It Fl q Ar quality , Fl -quality Ns = Ns Ar quality
+Set the encoder quality from 1 to 100.
+The default is 90.
+100 requests lossless JPEG XL or AVIF and may require an optional library.
+PNG is always lossless.
+.It Fl i , -info
+Print capture information for this system and exit.
+This covers the backend and the protocols or APIs available to it;
+each screen with its resolution, scale, refresh rate, position,
+rotation and color space, where the platform provides them;
+the clipboard method;
+and the available encoders for each format.
+.It Fl l , -list
+List the screens and windows exposed by the capture backend.
+On macOS this does not request Screen Recording permission.
+Window titles may be incomplete without access.
+Terminal output groups screens and windows under headings.
+Redirected output contains one row per screen or window.
+Screen rows use
+.Bd -literal -offset indent
+:N  WxH+X+Y
+.Ed
+.Pp
+and windows as
+.Bd -literal -offset indent
+ID  geometry  app: title
+.Ed
+.It Fl -formats
+Print the available screenshot writer extensions, one per line without a
+leading dot.
+.It Fl p , -pick-color
+Open the picker in color mode.
+The magnifier shows the pixel color under the crosshair.
+Click or press Enter to print the pixel as
+.Ql #rrggbb
+and
+.Ql rgb(r, g, b) ,
+and copies the hex value to the clipboard.
+Escape cancels with status 1.
+Clipboard failure also returns status 1, leaving any printed color intact.
+.It Fl -no-copy
+With
+.Fl p ,
+print and flush the picked color but do not access the clipboard.
+A successful pick returns status 0 even without clipboard access.
+This long-only option requires
+.Fl p
+and cannot be combined with
+.Fl s .
+.It Fl s , -silent
+Suppress the saved path, viewer confirmation, and color from
+.Fl p .
+Image bytes, listings, information, and verbose diagnostics are still written.
+.It Fl v , -verbose
+Report the backend, the matched window and the encoder on standard error.
+.It Fl h , -help
+Print an overview or help for a topic and exit.
+See
+.Sx HELP .
+.It Fl V , -version
+Print the version and exit.
+.El
+.Sh ENCODERS
+PNG, JPEG, and binary PPM (P6) have built-in writers.
+.Fl v
+reports the encoder used.
+.Fl i
+shows local encoders tested at quality 90 and writers available through
+.Xr im 1 .
+JPEG XL and AVIF try local encoders before falling back to
+.Nm im .
+Other optional formats, such as WebP, HEIC, TIFF, BMP, and GIF, use
+.Nm im .
+For these formats
+.Nm
+streams the RGB pixels to
+.Nm im ,
+which it finds beside itself, in the neighboring macOS
+.Pa im.app ,
+in
+.Pa ../im/ ,
+or on
+.Ev PATH .
+.Ql im formats --write
+lists the writers in that build of
+.Nm im .
+.Sh PLATFORM NOTES
+.Ss macOS
+Requires macOS 14 or later.
+Open
+.Pa pst.app
+in Finder to select a region or window and edit the screenshot in
+.Nm im .
+.Nm
+uses ScreenCaptureKit and needs Screen Recording permission.
+.Fl i
+and
+.Fl l
+do not request Screen Recording permission; capture and interactive picking may
+request it.
+Windows are captured unoccluded.
+The clipboard is NSPasteboard.
+When copying a non-PNG image,
+.Nm
+also tries to provide a PNG for other applications.
+.Ss Windows
+Requires Windows 10 or later.
+.Nm
+tries GDI PrintWindow for covered windows; if it fails, the fallback captures
+only pixels visible on screen.
+It is per-monitor DPI aware.
+The clipboard receives a DIB.
+.Nm
+also offers the encoded image when its clipboard format is available.
+Command-line, output, and viewer paths use the system code page.
+.Ss Linux
+.Nm
+tries these backends in order:
+.Bl -enum -offset indent
+.It
+Wayland protocols:
+ext-image-copy-capture-v1 with ext-foreign-toplevel for windows,
+wlr-screencopy for outputs, with ext-image-copy-capture-v1 as a fallback,
+and wlr-layer-shell for the picker.
+Without the overlay protocols, the region and color pickers use the portal
+when available.
+Window listings omit geometry.
+Ambiguous focused-window associations are rejected rather than guessed.
+.It
+xdg-desktop-portal (GNOME and KDE).
+.Ql \&. ,
+.Ql @
+and
+.Fl p
+use the desktop's own dialogs.
+The portal cannot list screens or windows, select them by ID or title,
+or apply the cursor option.
+pst reads the screenshot file and leaves it under the portal's ownership.
+.It
+X11, using XRandR for screens, XFixes for the cursor and EWMH for windows.
+Window captures include decorations and any overlying windows.
+.El
+.Pp
+The clipboard uses Wayland data-control (ext or wlr), else the X11
+CLIPBOARD selection.
+A background process keeps the image available until something else is copied.
+X11 serves concurrent incremental transfers for large clipboard images.
+.Sh ENVIRONMENT
+.Bl -tag -width DBUS_SESSION_BUS_ADDRESS
+.It Ev WAYLAND_DISPLAY
+Enables the Wayland backend and names its socket.
+.It Ev DISPLAY
+Enables the X11 backend and names the server.
+.It Ev XDG_RUNTIME_DIR
+Used with
+.Ev WAYLAND_DISPLAY
+to reach the Wayland compositor.
+.It Ev DBUS_SESSION_BUS_ADDRESS
+Identifies the session bus used to reach xdg-desktop-portal in a Wayland session.
+.It Ev IMTOOLS_CONFIG
+Selects the shared configuration file.
+.El
+.Sh FILES
+.Ql pst config
+prints the shared settings file path.
+Use
+.Ql im config init
+to create the file if missing.
+See
+.Xr im 1
+for default paths and migration.
+Use one key=value per line.
+Set a default encoder quality with a line such as
+.Ql pst.quality=85 .
+.Fl q
+overrides this setting.
+Set the default recording frame rate with
+.Ql pst.record_fps=30 .
+.Pp
+The native picker shares these settings across screenshot, color, and
+recording selection:
+.Bl -tag -width "pst.picker_motion"
+.It Li pst.picker_motion
+.Li system
+(default) follows the system reduced-motion preference on macOS, Windows,
+and GTK-based Linux desktops where available.
+.Li off
+disables picker animation.
+.It Li pst.picker_guides
+.Li 0
+hides crosshair and corner guides while keeping the selection outline.
+The default is
+.Li 1 .
+.It Li pst.picker_loupe
+.Li 0
+hides magnification while keeping the size and color readouts.
+The default is
+.Li 1 .
+.It Li pst.picker_hints
+.Li 0
+hides the picker's shortcut hints.
+The default is
+.Li 1 .
+.El
+.Pp
+Unknown keys and invalid values are ignored.
+Use
+.Ql pst -- config
+to capture a window matching the word
+.Cm config .
+.Sh EXIT STATUS
+.Bl -tag -width Ds -compact
+.It 0
+Success.
+.It 1
+Failure, or the picker was cancelled.
+.It 2
+Usage error.
+.El
+.Sh EXAMPLES
+Capture all screens into a file named by the time:
+.Pp
+.Dl $ pst
+.Pp
+Copy all screens to the clipboard:
+.Pp
+.Dl $ pst +
+.Pp
+Pick a region or window and copy it:
+.Pp
+.Dl $ pst @ +
+.Pp
+Pick a region or window, save it, and copy it:
+.Pp
+.Dl $ pst --copy @ shot.png
+.Pp
+Capture the focused window into the directory
+.Pa shots :
+.Pp
+.Dl $ pst \&. shots/
+.Pp
+Wait three seconds, then capture screen 0 with the pointer as a jpg:
+.Pp
+.Dl $ pst -d3 -c :0 .jpg
+.Pp
+Capture Firefox into
+.Pa ff.jpg :
+.Pp
+.Dl $ pst ff ff.jpg
+.Pp
+Capture a terminal losslessly as JPEG XL:
+.Pp
+.Dl $ pst -q100 term t.jxl
+.Pp
+Write a region to standard output:
+.Pp
+.Dl $ pst 800x600+0+0 - | wc -c
+.Pp
+Name the file with the date and time:
+.Pp
+.Dl $ pst \(dq%F %H.%M.%S.png\(dq
+.Pp
+List screens and windows:
+.Pp
+.Dl $ pst -l
+.Pp
+Pick a color:
+.Pp
+.Dl $ pst -p
+.Pp
+Capture a window matching
+.Ql pr review
+and print match details.
+.Pp
+.Dl $ pst -v \(dqpr review\(dq
+.Sh SEE ALSO
+.Xr grim 1 ,
+.Xr import 1 ,
+.Xr screencapture 1 ,
+.Xr strftime 3

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=im
+GenericName=Image Viewer and Editor
+Comment=View and edit images
+Keywords=image editor;photo;picture;
+Exec="@OPEN@" "@IM@" %F
+Icon=org.imtools.im
+StartupWMClass=org.imtools.im
+Terminal=false
+Categories=Graphics;Viewer;RasterGraphics;X-imtools;
+MimeType=@MIME@

@@ -5,14 +5,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-// pstrcmp is strcmp wrapped for qsort(4)
 static int pstrcmp(const void *a, const void *b) {
   const char *const *sa = a;
   const char *const *sb = b;
   return strcmp(*sa, *sb);
 }
 
-// this is just a helper for exiting early
 static int usage(const char *progname, int code) {
   fprintf(stderr, "usage: %s [-s||--sorted] [-h||--help] str [str...]\n",
           progname);
@@ -51,15 +49,12 @@ int main(const int argc, const char *argv[]) {
 
   switch (len) {
   case 1:
-    // '<item>'
     printf("%s", items[0]);
     break;
   case 2:
-    // '<item1> and <item2>'
     printf("%s and %s", items[0], items[1]);
     break;
   default:
-    // '<item1>, <item2>, ... and <itemN>'
     for (size_t i = 0; i < len; i++) {
       if (i == len - 1)
         printf("and %s", items[i]);

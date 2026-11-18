@@ -1,0 +1,5 @@
+/pstray
+/pstray.exe
+/pstray.pdb
+*.dSYM/
+/build/

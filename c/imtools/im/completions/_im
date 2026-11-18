@@ -1,0 +1,113 @@
+#compdef im
+
+local inspect= sheet=
+if (( CURRENT > 2 )); then
+  case ${(Q)words[2]} in
+    help|-h|--help)
+      if (( CURRENT == 3 )); then
+        local -a topics
+        topics=(${(f)"$(command im help topics 2>/dev/null)"})
+        _wanted topics expl 'help topic' compadd -a topics
+      fi
+      return ;;
+    config)
+      (( CURRENT == 3 )) && _wanted actions expl 'configuration action' compadd -- init -h --help
+      return ;;
+    formats|--formats)
+      (( CURRENT == 3 )) && _wanted options expl 'format option' compadd -- --read --write -h --help
+      return ;;
+    i|info|d|diff) inspect=1 ;;
+    sheet) sheet=1 ;;
+  esac
+fi
+
+local i arg= viewer=
+for ((i=2; i<CURRENT; i++)); do
+  if [[ -n $arg ]]; then arg=; continue; fi
+  case ${(Q)words[i]} in
+    --) _files; return ;;
+    v|view|t|tui) (( i == 2 )) && viewer=${(Q)words[i]} ;;
+    -j|--threads) [[ -z $viewer ]] && arg=${(Q)words[i]} ;;
+    -o|--output|--quality|--effort) [[ -z $viewer && -z $inspect ]] && arg=${(Q)words[i]} ;;
+  esac
+done
+if [[ -n $viewer ]]; then
+  local -a viewer_options
+  viewer_options=(--)
+  [[ $viewer != t ]] && viewer_options+=(--siblings)
+  [[ $viewer == v || $viewer == view ]] && viewer_options+=(--handoff)
+  (( CURRENT == 3 )) && viewer_options+=(-h --help)
+  _alternative "options:option:($viewer_options)" 'files:input file:_files'
+  return
+fi
+if (( CURRENT == 3 )) && [[ $PREFIX == -* && ( '-h' == "$PREFIX"* || '--help' == "$PREFIX"* ) ]] &&
+    command im help "${(Q)words[2]}" >/dev/null 2>&1; then
+  _wanted options expl 'help flag' compadd -- -h --help
+fi
+case $arg in
+  -o|--output) _files; return ;;
+  -j|--threads) _values threads 1 2 4 8 16 32 64; return ;;
+  --quality) _values quality 0 50 80 90 100; return ;;
+  --effort) _values effort 0 1 2 3 4 5 6 7 8 9; return ;;
+esac
+local context state state_descr line
+typeset -A opt_args
+local -a options
+if (( CURRENT == 2 )); then
+  options=(
+    '(-h --help)'{-h,--help}'[Show usage or help for a topic]'
+    '--formats[List readable and writable formats]'
+    '(-V --version)'{-V,--version}'[Print version]'
+  )
+fi
+local operands='*:input file:_files'
+if [[ -z $inspect ]]; then
+  options+=(
+    '(-o --output)'{-o,--output}'[Output file]:output file:_files'
+    '--quality[Encoding quality]:quality:(0 50 80 90 100)'
+    '--effort[Backend-dependent effort]:effort:(0 1 2 3 4 5 6 7 8 9)'
+    '--lossless[Request lossless encoding]'
+  )
+  [[ -z $sheet ]] && operands='*:file or operation:->args'
+fi
+if [[ -n $sheet ]]; then
+  options+=(
+    '--columns[Maximum columns]:columns:(2 3 4 5 6 8)'
+    '--cell[Cell width and height]:size:(80x60 160x120 240x180 320x240)'
+    '--gap[Space around each cell]:pixels:(0 4 8 16)'
+    '--background[Background color]:color:(transparent FFFFFF 000000)'
+  )
+fi
+_arguments $options \
+  '(-j --threads)'{-j,--threads}'[Worker threads]:threads:(1 2 4 8 16 32 64)' \
+  '(-v --verbose)'{-v,--verbose}'[Show sizes, timing and codecs]' \
+  '--[Treat following arguments as literal filenames]' \
+  "$operands"
+case $state in
+  args)
+    local -a verbs formats format_completion
+    local -a styles style_completion
+    if [[ -n $PREFIX && ( quantize == "$PREFIX"* || $PREFIX == quantize:* ) ]]; then
+      styles=(quantize:{8,16,32,64,128,256})
+    elif [[ -n $PREFIX && ( dither == "$PREFIX"* || $PREFIX == dither:* ) ]]; then
+      local methods=$(command im help dither 2>/dev/null | sed -n 's/^Dither methods //p')
+      local method
+      for method in ${=methods}; do styles+=("dither:$method"); done
+    fi
+    (( $#styles )) && style_completion=('colors:palette operation:compadd -a styles')
+    if [[ $PREFIX == stroke:*,*,*,*,*,*,* && $PREFIX != stroke:*,*,*,*,*,*,*,* ]]; then
+      local brushes=$(command im help stroke 2>/dev/null | sed -n 's/^Brushes //p' | tr '[:upper:]' '[:lower:]')
+      local brush fields=${PREFIX%,*}
+      for brush in ${=brushes}; do styles+=("$fields,$brush"); done
+      (( $#styles )) && style_completion=('brushes:brush:compadd -a styles')
+    fi
+    (( CURRENT == 2 )) && verbs=('verbs:verb:(i info v view t tui d diff sheet config formats help)')
+    if [[ $words[CURRENT] == .* ]]; then
+      formats=(${(f)"$(command im formats --write 2>/dev/null | sed 's/^/./')"})
+      (( $#formats )) && format_completion=("formats:output format:($formats)")
+    fi
+    _alternative $verbs $format_completion $style_completion \
+      'ops:operation:(bw fh fv ll r90 r180 r270)' \
+      'files:input file:_files'
+    ;;
+esac

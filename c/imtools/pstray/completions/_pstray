@@ -1,0 +1,7 @@
+#compdef pstray
+
+(( CURRENT == 2 )) || return 0
+local -a pstray_commands
+pstray_commands=('config:Print the settings file path' 'help:Print usage')
+_alternative 'commands:command:_describe command pstray_commands' \
+  'options:option:(-h --help -V --version)'

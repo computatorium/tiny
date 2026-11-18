@@ -14,7 +14,6 @@ int usage(const char *progname) {
 }
 
 int main(int argc, char *argv[]) {
-  // display usage if no word is given, or if arg is -h or --help
   if (argc != 2 || strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0)
     return usage(argv[0]);
 

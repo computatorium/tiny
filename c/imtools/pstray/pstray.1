@@ -1,0 +1,119 @@
+.Dd November 17, 2026
+.Dt PSTRAY 1
+.Os
+.Sh NAME
+.Nm pstray
+.Nd capture and record the screen from the system tray
+.Sh SYNOPSIS
+.Nm
+.Nm
+.Cm config
+.Nm
+.Op Cm help | Fl h | Fl Fl help | Fl V | Fl Fl version
+.Sh DESCRIPTION
+Run
+.Nm
+without arguments to start the menu bar or system tray app.
+Use the tray menu to capture a region, window, or all screens, pick a color,
+or record the screen or a region.
+Choose Stop Recording to finalize the MP4.
+.Pp
+Screenshots can be saved to a file, copied to the clipboard, or opened in
+.Xr im 1 .
+In Settings, choose Destination > Also Copy to Clipboard to copy the capture
+when saving or opening it in the editor.
+.Pp
+Settings > Screenshot Format lists installed writers for files.
+More Formats includes additional image, icon, and portable map formats.
+The tray checks writers in the background at startup.
+If the saved format is unavailable, the tray uses PNG or the first available
+writer for this session.
+Run
+.Ql pst --formats
+to see which extensions can be written.
+Clipboard captures use PNG.
+The viewer receives RGB pixels as a binary PPM stream.
+.Pp
+Settings > Show Capture Notifications controls notifications for successful
+captures and recordings.
+Errors are always shown.
+Use Settings > Start at Login to enable or disable automatic launch.
+.Pp
+Capture and recording use
+.Xr pst 1 ,
+resolved beside
+.Nm ,
+in the neighboring macOS
+.Pa pst.app ,
+in the adjacent
+.Pa pst
+directory, or on
+.Ev PATH .
+macOS requires Screen Recording permission.
+Linux requires a StatusNotifier-compatible system tray.
+On Wayland, Capture Window or Choose opens the picker when a focused window
+cannot be captured directly.
+.Sh OPTIONS
+.Bl -tag -width "--version"
+.It Cm config
+Print the shared settings file path.
+.It Cm help , Fl h , Fl Fl help
+Print usage.
+.It Fl V , Fl Fl version
+Print the version.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width "IMTOOLS_CONFIG"
+.It Ev IMTOOLS_CONFIG
+Override the shared settings file path.
+.El
+.Sh FILES
+.Ql pstray config
+prints the shared settings file path.
+Use
+.Ql im config init
+to create the file if missing.
+See
+.Xr im 1
+for default paths and migration.
+Use one key=value per line.
+.Bl -tag -width "~/Pictures/Screenshots"
+.It Pa ~/Pictures/Screenshots
+Default capture destination.
+Set
+.Li tray.directory
+in the shared settings file to select another directory.
+Missing directories are created when saving.
+.It Li tray.destination
+Use
+.Li file
+(the default),
+.Li clipboard ,
+or
+.Li im .
+Set
+.Li tray.also_copy=1
+to copy screenshots when saving to a file or opening in the editor.
+.It Li tray.format
+Screenshot file extension, initially
+.Li png .
+Set
+.Li tray.quality
+from 1 to 100 for formats with adjustable quality (default 90).
+.It Li tray.cursor
+Set to 1 to include the cursor when supported.
+The default is 0.
+.It Li tray.delay
+Screenshot delay in seconds, 0 to 60 (default 0).
+.It Li pst.record_fps
+Recording frame rate, 1 to 120 frames per second (default 30).
+.It Li tray.notifications
+Defaults to
+.Li 1 .
+Set to
+.Li 0
+to hide success notifications.
+.El
+.Sh SEE ALSO
+.Xr im 1 ,
+.Xr pst 1

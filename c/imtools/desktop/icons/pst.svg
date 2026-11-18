@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="aqua" x2=".2" y2="1">
+      <stop stop-color="#b2e8e4"/>
+      <stop offset="1" stop-color="#4997b0"/>
+    </linearGradient>
+    <linearGradient id="honey" x2=".2" y2="1">
+      <stop stop-color="#ffe6a2"/>
+      <stop offset="1" stop-color="#dc9e53"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".2" y2="1">
+      <stop stop-color="#d4ac78"/>
+      <stop offset="1" stop-color="#b77b4b"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".2" y2="1">
+      <stop stop-color="#fffdf2"/>
+      <stop offset="1" stop-color="#ece3c9"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1">
+      <stop stop-color="#d9e5df"/>
+      <stop offset="1" stop-color="#829a9d"/>
+    </linearGradient>
+  </defs>
+  <path fill="#815c42" d="M8.31 59.42L15.29 31.82Q15.68 30.27 17.28 30.13L46.72 27.47Q48.32 27.33 48.73 28.88L55.68 55.09Q56.09 56.63 54.49 56.78L9.51 60.82Q7.91 60.97 8.31 59.42Z"/>
+  <path fill="url(#wood)" d="M8.31 57.62L15.29 30.02Q15.68 28.47 17.28 28.33L46.72 25.67Q48.32 25.53 48.73 27.08L55.68 53.29Q56.09 54.83 54.49 54.98L9.51 59.02Q7.91 59.17 8.31 57.62Z"/>
+  <path fill="url(#paper)" d="M13.02 54.83L17.96 31.19Q18.09 30.55 18.74 30.49L45.26 28.11Q45.91 28.05 46.05 28.68L50.31 48.3L46.18 52.47L13.53 55.41Q12.88 55.47 13.02 54.83Z"/>
+  <path fill="#d6cdb1" d="M50.31 48.3L45.58 48.73L46.18 52.47Z"/>
+  <path fill-rule="evenodd" fill="#52686e" d="M24.48 26.28L28.24 25.94C28.71 21.1 35.12 20.52 35.7 25.27L39.39 24.93Q40.5 24.83 40.62 25.72L41.19 29.77Q41.3 30.56 40.16 30.67L23.84 32.13Q22.7 32.24 22.81 31.43L23.38 27.28Q23.5 26.37 24.48 26.28ZM30.34 25.65L33.66 25.35Q33.55 23.56 32 23.7Q30.45 23.84 30.34 25.65Z"/>
+  <path fill="url(#metal)" d="M23 30.47L23.41 27.46Q23.49 26.92 24.03 26.87L39.97 25.43Q40.51 25.38 40.59 25.93L40.99 28.84Q41.07 29.38 40.52 29.43L23.48 30.97Q22.93 31.02 23 30.47Z"/>
+  <g transform="rotate(-8 20 11.4)">
+    <rect x="11.7" y="4.35" width="16.6" height="16.6" rx="2.3" fill="#337288"/>
+    <rect x="11.7" y="3.1" width="16.6" height="16.6" rx="2.3" fill="url(#aqua)"/>
+  </g>
+  <g transform="rotate(8 43.1 10.3)">
+    <rect x="35" y="3.45" width="16.2" height="16.2" rx="2.3" fill="#a9723e"/>
+    <rect x="35" y="2.2" width="16.2" height="16.2" rx="2.3" fill="url(#honey)"/>
+  </g>
+</svg>

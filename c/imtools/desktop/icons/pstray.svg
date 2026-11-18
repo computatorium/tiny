@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="aqua" x2=".2" y2="1">
+      <stop stop-color="#b2e8e4"/>
+      <stop offset="1" stop-color="#4997b0"/>
+    </linearGradient>
+    <linearGradient id="honey" x2=".2" y2="1">
+      <stop stop-color="#ffe6a2"/>
+      <stop offset="1" stop-color="#dc9e53"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".2" y2="1">
+      <stop stop-color="#d4ac78"/>
+      <stop offset="1" stop-color="#b77b4b"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".2" y2="1">
+      <stop stop-color="#fffdf2"/>
+      <stop offset="1" stop-color="#ece3c9"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".2" y2="1">
+      <stop stop-color="#d9e5df"/>
+      <stop offset="1" stop-color="#829a9d"/>
+    </linearGradient>
+    <linearGradient id="well" x2=".2" y2="1">
+      <stop stop-color="#617a83"/>
+      <stop offset="1" stop-color="#8da6a7"/>
+    </linearGradient>
+    <linearGradient id="lip" x2=".2" y2="1">
+      <stop stop-color="#a6bdc1"/>
+      <stop offset="1" stop-color="#607f8a"/>
+    </linearGradient>
+  </defs>
+  <path fill="#607c83" d="M3.17 55.04L9.38 35.43Q9.83 34 11.33 33.86L52.67 30.14Q54.17 30 54.65 31.43L60.82 49.82Q61.01 50.39 60.96 50.99L60.45 56.3Q60.31 57.69 58.92 57.82L5.08 62.78Q3.69 62.91 3.55 61.52L3.04 56.21Q2.99 55.61 3.17 55.04Z"/>
+  <path fill="#b4c9c9" d="M3.44 54.18L9.38 35.43Q9.83 34 11.33 33.86L52.67 30.14Q54.17 30 54.65 31.43L60.54 48.97Q61.01 50.39 59.52 50.52L4.48 55.48Q2.99 55.61 3.44 54.18Z"/>
+  <path fill="url(#well)" d="M5.71 53.71L10.73 36.57Q10.93 35.9 11.63 35.83L52.37 32.17Q53.07 32.1 53.28 32.77L58.28 48.95Q58.49 49.62 57.79 49.68L6.21 54.32Q5.51 54.38 5.71 53.71Z"/>
+  <path fill="#815c42" d="M12.87 49.99L17.31 30.45Q17.66 28.89 19.26 28.75L44.74 26.45Q46.34 26.31 46.71 27.87L51.12 46.49Q51.49 48.05 49.89 48.19L14.11 51.41Q12.51 51.55 12.87 49.99Z"/>
+  <path fill="url(#wood)" d="M12.87 48.19L17.31 28.65Q17.66 27.09 19.26 26.95L44.74 24.65Q46.34 24.51 46.71 26.07L51.12 44.69Q51.49 46.25 49.89 46.39L14.11 49.61Q12.51 49.75 12.87 48.19Z"/>
+  <path fill="url(#paper)" d="M17.1 45.46L19.96 29.81Q20.08 29.17 20.72 29.11L43.28 27.09Q43.92 27.03 44.04 27.67L46.31 39.66L42.58 43.8L17.63 46.04Q16.98 46.1 17.1 45.46Z"/>
+  <path fill="#d6cdb1" d="M46.31 39.66L42.08 40.04L42.58 43.8Z"/>
+  <path fill-rule="evenodd" fill="#52686e" d="M24.63 25.06L28.32 24.73C28.78 19.89 35.06 19.32 35.62 24.07L39.25 23.75Q40.34 23.65 40.46 24.54L41.03 28.59Q41.14 29.38 40.01 29.48L23.99 30.92Q22.86 31.02 22.97 30.21L23.54 26.06Q23.66 25.15 24.63 25.06ZM30.37 24.45L33.63 24.15Q33.52 22.36 32 22.5Q30.48 22.64 30.37 24.45Z"/>
+  <path fill="url(#metal)" d="M23.17 29.26L23.58 26.25Q23.65 25.7 24.2 25.65L39.8 24.25Q40.35 24.2 40.43 24.74L40.83 27.65Q40.91 28.2 40.36 28.25L23.64 29.75Q23.09 29.8 23.17 29.26Z"/>
+  <path fill="url(#lip)" d="M3.55 61.52L3.04 56.21Q2.99 55.61 3.58 55.56L20.72 54.01Q21.32 53.96 21.82 54.3L23.49 55.45Q23.9 55.73 24.4 55.68L39.51 54.32Q40.01 54.28 40.39 53.96L42.22 52.42Q42.68 52.04 43.28 51.99L60.42 50.44Q61.01 50.39 60.96 50.99L60.45 56.3Q60.31 57.69 58.92 57.82L5.08 62.78Q3.69 62.91 3.55 61.52Z"/>
+  <g transform="rotate(-8 20 11.4)">
+    <rect x="11.7" y="4.35" width="16.6" height="16.6" rx="2.3" fill="#337288"/>
+    <rect x="11.7" y="3.1" width="16.6" height="16.6" rx="2.3" fill="url(#aqua)"/>
+  </g>
+  <g transform="rotate(8 43.1 10.3)">
+    <rect x="35" y="3.45" width="16.2" height="16.2" rx="2.3" fill="#a9723e"/>
+    <rect x="35" y="2.2" width="16.2" height="16.2" rx="2.3" fill="url(#honey)"/>
+  </g>
+</svg>

@@ -1,5 +1,8 @@
 c/*/*
 !c/*/*.c
 !c/clock/config.h
+!c/imtools/**
 
 .idea
+.DS_Store
+go/typy/typy

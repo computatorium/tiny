@@ -1,0 +1,6 @@
+/pst
+/pst.exe
+/pst.pdb
+*.dSYM/
+/pst-*.png
+/build/

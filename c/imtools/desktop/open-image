@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+def choose():
+    dialogs = [
+        ("zenity", "--file-selection", "--title=Open Image"),
+        ("kdialog", "--title", "Open Image", "--getopenfilename", "."),
+    ]
+    if "KDE" in os.getenv("XDG_CURRENT_DESKTOP", "").upper():
+        dialogs.reverse()
+    for command in dialogs:
+        if shutil.which(command[0]):
+            result = subprocess.run(command, stdout=subprocess.PIPE)
+            if result.returncode == 0:
+                return [os.fsdecode(result.stdout.removesuffix(b"\n"))]
+            if result.returncode == 1:
+                return []
+    try:
+        import tkinter
+        from tkinter import filedialog
+    except ImportError:
+        pass
+    else:
+        try:
+            window = tkinter.Tk()
+            window.withdraw()
+            path = filedialog.askopenfilename(parent=window, title="Open Image")
+            return [path] if path else []
+        except tkinter.TclError:
+            pass
+    if shutil.which("xdg-open"):
+        pictures = Path.home() / "Pictures"
+        if shutil.which("xdg-user-dir"):
+            result = subprocess.run(["xdg-user-dir", "PICTURES"], stdout=subprocess.PIPE)
+            if result.returncode == 0 and result.stdout.strip():
+                pictures = Path(os.fsdecode(result.stdout.removesuffix(b"\n")))
+        os.execlp("xdg-open", "xdg-open", str(pictures if pictures.is_dir() else Path.home()))
+    fail("Open an image with im from your file manager, or install Zenity or KDialog to choose one here.")
+
+
+def fail(message):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "im", message])
+    sys.exit(message)
+
+
+viewer, *paths = sys.argv[1:]
+paths = paths or choose()
+if paths:
+    try:
+        os.execv(viewer, [viewer, "v", "--siblings", "--", *paths])
+    except OSError as error:
+        fail(f"Could not start {viewer}: {error.strerror}")

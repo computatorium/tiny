@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <mask id="view" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+      <path fill="white" d="M45 4h38c14 0 21 0 28 4.1a24.6 24.6 0 0 1 8.9 8.9c4.1 7 4.1 14 4.1 28v38c0 14 0 21-4.1 28a24.6 24.6 0 0 1-8.9 8.9c-7 4.1-14 4.1-28 4.1H45c-14 0-21 0-28-4.1a24.6 24.6 0 0 1-8.9-8.9C4 104 4 97 4 83V45c0-14 0-21 4.1-28A24.6 24.6 0 0 1 17 8.1C24 4 31 4 45 4Z"/>
+    </mask>
+    <linearGradient id="sky" x2=".18" y2="1">
+      <stop stop-color="#42799c"/>
+      <stop offset=".34" stop-color="#a7c9cc"/>
+      <stop offset=".62" stop-color="#f6d9aa"/>
+    </linearGradient>
+    <radialGradient id="haze" cx=".2" cy=".33" r=".65">
+      <stop stop-color="#ffe1a2" stop-opacity=".40"/>
+      <stop offset="1" stop-color="#ffefb5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="limestone" x2=".7" y2="1">
+      <stop stop-color="#fff0ba"/>
+      <stop offset=".45" stop-color="#efc38e"/>
+      <stop offset="1" stop-color="#bf8266"/>
+    </linearGradient>
+    <linearGradient id="cliff" x2=".3" y2="1">
+      <stop stop-color="#dbab85"/>
+      <stop offset="1" stop-color="#946e6d"/>
+    </linearGradient>
+    <linearGradient id="woods" x2=".1" y2="1">
+      <stop stop-color="#647c6f"/>
+      <stop offset="1" stop-color="#254d50"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#d0d4ad"/>
+      <stop offset="1" stop-color="#76a8aa"/>
+    </linearGradient>
+  </defs>
+  <g mask="url(#view)">
+    <path fill="url(#sky)" d="M0 0h128v128H0z"/>
+    <path fill="url(#haze)" d="M0 0h128v84H0z"/>
+    <circle cx="28" cy="31" r="8.6" fill="#ffebbc"/>
+    <path fill="#94adb1" d="M0 61q9-4 15-2l14 6 18-5 15 3 18-4 15-9 9 1 9-6 15-4v57H0Z"/>
+    <path fill="#748f92" d="m0 64 11 4 13-1 16 7 20-2 15-8 11-2 12 1 11-6 9-1 10-7v52H0Z"/>
+    <path fill="url(#limestone)" d="m4 91 14-15 6-12 6-3 5-9 9-5 4-7 8-3 5-5 10-2 5-3 7 1 7 7 1 9 4 7-1 11 5 8-1 10-12 14-45 7Z"/>
+    <path fill="url(#cliff)" d="m76 27 7 1 7 7 1 9 4 7-1 11 5 8-1 10-12 14-18 3 5-11-1-9 5-13-2-7 4-11-1-11Z"/>
+    <path fill="#fce4af" d="m23 66 7-5 5-9 9-5 4-7 8-3 5-5 10-2 5-3 5 1-9 4-10 1.8-4 5.2-8 3-4 7-9 4.5-5 8Z"/>
+    <path fill="#b38772" d="m75 34-3 6-7 5-2 8 4-8 7-4Zm-15 9-5 7-9 4-4 8 6-7 8-3Zm9 11-4 9-7 5-2 6 4-5 7-4Zm-8-1-5 6-6 2-6 7 8-6 5-1Zm-27 9-4 7-5 3-5 9 7-8 5-2Z"/>
+    <path fill="#d19b76" d="m70 32-4 2.7-4 .7 4.4-.2Zm-11.3 5.6-3 2.7-5.3 1.8 5.9-1.2ZM51 48l-6.3 2.4-3.7 3.4 4.5-2.9Zm8.5 2.5-2.3 1.5-3.6.8 4.2-.2ZM44 60l-6.5 2.5-3 4.5 3.7-3.8Zm28.7 2.2-2.1 3.4-3.3 1.9 4.1-1.5ZM35 71l-4 2-1.7 2.8 2.2-2Z"/>
+    <path fill="#976f68" d="m84 35 2 9-3 9 1 7-3 14 5-13-1-8 3-9Zm8 21-3 10 2 7-3 8 5-9-2-6Z"/>
+    <path fill="#71897a" d="m0 85 10-5 7 1 9-3 7 1 8-5 7 1 6-5 5 1 7-5 8 1 6-4 4 2-6 16-20 17H0Z"/>
+    <path fill="url(#woods)" d="M0 73q11 1 19 7l10 1 10 6 8-1 9 4 12-3 11-1 14-7 10-2 11-9 14-6v66H0Z"/>
+    <path fill="url(#water)" d="M96 82c-7 5-26 9-24 12 2.8 3.1 21 .1 20.4 6.4-.5 6.2-37 8.3-38 14.1-.6 3.2 12.8 7.5 21.8 13.5H39c-10-7-13.2-13 .2-19.2 11.4-5.2 39.8-7.3 42.5-9.3 1.7-1.7-16.5.1-16.7-4.9-.1-4 20.8-8.8 31-12.6Z"/>
+    <path fill="#25494b" d="M0 94q12 1 24 9l10 3 4 3q-16 6-12 12L0 128Zm128-8-11 8-9 2-5 5-7 2-6 5q16-4 23-4l15-2Z"/>
+    <path fill="#25494b" d="m8.1 99 2.3-4.1-.9.3 2.3-3.7-.7.2 1.4-3.5 1.5 3.6-.7-.3 2.2 4-.9-.3 2.3 4.2Zm6.1 2.1 2-3.4-.6.1 1.5-2.8-.5.1 1.2-3 1.3 3-.6-.1 1.7 2.9-.6-.1 1.6 3.4Zm99-5.2 2.5-4.2-.8.2 1.9-3.5-.6.3 1.5-3.6 1.8 3.7-.8-.3 2.3 3.6-1-.2 2 3.2Z"/>
+  </g>
+</svg>

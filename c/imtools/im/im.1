@@ -1,0 +1,616 @@
+.TH IM 1 "2026-11-15" "imtools" "User Commands"
+.SH NAME
+im \- convert, edit, compare, view and arrange images
+.SH SYNOPSIS
+.B im
+.RI "[i | v | t | tui | d] [options] [operations] file... [target]"
+.br
+.B im sheet
+.RI "[options] -o output [--] file..."
+.br
+.B im config
+.RI [ init ]
+.br
+.B im help
+.RI [ topic ]
+.br
+.B im --help
+.RI [ topic ]
+.br
+.B im
+.I topic
+.B --help
+.SH DESCRIPTION
+.B im
+converts images, applies operations from left to right, and displays images
+in a window or terminal. One bare input file prints its dimensions and format,
+such as
+.BR "1920x1080  jpg" .
+Use
+.B i
+or
+.B -v
+for full image information.
+im applies JPEG and TIFF orientation and AVIF crop, rotation and mirror
+properties, then drops metadata.
+Available formats and codec backends depend on the build; see
+.BR "im --formats" .
+Built-in ICO, ICNS, PSD and Radiance HDR work without optional libraries.
+SVG input needs librsvg and cairo. OpenEXR input and output need OpenEXR 3.
+.SH VERBS
+.TP
+.B i, info
+Print dimensions, format, channel layout, file size and decoder used.
+.TP
+.B v, view
+View images in a window, or in the terminal if no display is available.
+Supply file paths or directories. Each directory contributes supported
+non-hidden files from its top level in natural filename order (2 before 10).
+Right, Down, Space and N move forward. Left, Up and P move back.
+Home and End jump to the first and last image. Press T or choose
+View > Thumbnails to show the thumbnail strip. Click a thumbnail to open
+it. Drag to pan and turn the wheel to zoom at the pointer.
+On supported touchpads, scroll to pan and pinch to zoom.
+The + and - keys zoom at the center, 0 fits the image and 1 shows actual pixels.
+.PP
+Right-click for File, Edit, Tools, Colors, View and Settings.
+On macOS these menus are also in the menu bar.
+On Linux, Menu or Shift+F10 opens the popup. Use Up and Down to move,
+Right to open a submenu, Left to go back, Enter to choose, and Esc to close.
+.PP
+Choose File > Capture Region or Window... or File > Capture All Screens
+to open a screenshot in a new viewer. Colors > Pick Color from Screen...
+samples directly into the brush.
+.PP
+Press D or choose a tip under Tools > Brushes to paint. Drag to draw and
+release to finish a stroke. Esc returns to Pan and hides the paint controls.
+Click the brush preview or press Tab while painting to choose a tip.
+Comma and period cycle through tips.
+The Velocity brush follows pen or touchpad pressure when the device reports it.
+Touchpads start with a light dab and widen as you move and press.
+With a mouse or a pressureless touchpad, slow strokes are wider and fast strokes are finer.
+Use the slider or [ and ] to change brush diameter in source pixels.
+Each tip remembers its diameter for the session.
+.PP
+Hover over the left end of the paint controls to reveal the grip.
+Click it to switch placement, or drag the controls out to float them
+and back to the bottom of the viewer to dock them.
+Settings > Floating Paint Controls also toggles their placement while painting.
+On Wayland, the compositor places the floating window.
+Click a swatch to use it, double-click to edit its color, or drag to reorder.
+Click + to add a color with Choose Color or Pick from Image.
+To replace an existing swatch with an image pixel, right-click it and select
+Pick from Image, then click the pixel. The picker includes its alpha.
+Escape cancels. The same context menu provides Delete Swatch.
+Editing a built-in palette creates a custom copy. Press G to open the
+color picker.
+Colors > Paint Palette adds or removes the current color from Favorites.
+.PP
+Settings > Appearance offers System (the default), Light and Dark.
+The choice is saved in im.appearance. The default
+paint palette, System, follows the viewer's live theme.
+On macOS and Windows, the viewer uses available native appearance and
+system colors. On Linux, it reads desktop portal or GNOME appearance
+preferences, KDE or GTK theme colors, and X11 settings, resources or
+twm colors where available. Missing colors or theme variants use derived
+or built-in colors.
+.PP
+C selects Crop, A selects Blur Area, and X selects Redact Area.
+Drag a rectangle and press Enter to apply it or Esc to cancel.
+With Blur Area selected, [ and ] change blur radius by one source pixel.
+Settings > Blur > Radius sets the radius directly. Both save im.blur_radius.
+Settings > Blur > Method chooses the filter for rectangular selections and the
+Blur brush.
+The Blur brush paints the effect wherever the stroke passes.
+Its diameter determines the stroke width. The radius sets the blur distance.
+R and L rotate. H and V flip. U undoes and Y redoes.
+Undo retains up to 24 actions within 128 MiB by default.
+An edit that exceeds the memory limit is refused and earlier actions
+stay available.
+.PP
+Choose Tools > Brushes > Dither to map colors only under a stroke.
+Settings > Color Mapping controls the source, adaptive color count and
+quantizer, and
+dither method and strength. When a stroke starts, Adaptive Palette uses
+a bounded sample of the image and the first dab. Active Paint Palette
+uses the selected swatches. Color mapping requires a nonempty palette.
+Above 256 swatches it samples evenly in palette order, including the
+first and last. The brush preserves source alpha and
+uses brush color alpha as opacity. Brush RGB is ignored.
+Error diffusion runs independently within each tile.
+.PP
+Colors > Quantize Image maps the whole image to the nearest palette colors.
+Colors > Dither Image uses the selected method and strength on the whole
+image. With Adaptive Palette, these commands build their palette from the
+image. Press Esc to cancel a running operation. Each completed edit supports
+undo and redo.
+.PP
+Choose Edit > Copy Image, or press Command+C on macOS or Ctrl+C on
+Windows and Linux, to copy the full edited image.
+File > Export Format saves a copy using a writer available in this build.
+S exports a new PNG. The im.quality setting controls lossy export quality.
+Before leaving an image with unsaved edits, press Enter to discard them
+or Esc to cancel navigation. Copy or export to keep edits.
+Press ? for controls and Q to quit.
+.TP
+.B t
+Print inline images using the selected terminal graphics protocol.
+Redirected output defaults to plain dimensions and paths.
+.TP
+.B tui
+Browse files and directories in an interactive terminal.
+Use the arrow keys, N or P to browse. WASD pans, + and - zoom,
+0 fits and 1 shows one source pixel per terminal sample.
+Press ? for help or Q to quit.
+.TP
+.B d A B, diff A B
+Compare two images. Report a size mismatch, identical pixels, or PSNR
+and the maximum channel difference. Exit status is 1 when the images differ.
+.TP
+.B sheet
+Arrange one or more image files into a contact sheet in input order, from
+left to right and top to bottom. Each image is centered in its cell and
+scaled down to fit when needed. The output limit is 64 million pixels.
+Use one
+.B -
+in place of an input file to read an image from standard input. The
+required output's extension selects the encoder. Use
+.B -o -
+for PNG on standard output. A sheet cannot replace any of its input files.
+.TP
+.B im config
+Print the shared settings file path. Run
+.B im config init
+to create the file if missing and print its path. See
+.B FILES
+for paths and migration.
+Use one key=value per line for defaults such as
+.B im.quality=85
+or
+.BR im.threads=4 .
+The editor reads im.brush_size (1 through 1024), im.brush_color
+(RRGGBB or RRGGBBAA), im.brush_type (a brush name), im.blur_radius
+(1 through 4096), im.blur_method (box, gaussian, motion or surface)
+and im.redact_color (RRGGBB). Colors also accept a leading #.
+Set im.brush_type=round to start with the Round brush.
+Set im.appearance to system (the default), light or dark.
+Set im.feedback to auto, static or off for action notices,
+and im.bounds to on or off for image and selection guides.
+Explicit CLI arguments override these settings.
+.IP
+Use im.palette to choose the initial paint palette. Built-in palettes are
+System (the default), Classic, Ink, Earth, Pastel, Ocean, Arcade,
+Forest and Sunset.
+For a custom palette, use a setting such as
+.BR im.palette.Studio=#18202B,#FFFFD0,#E0908055 .
+Custom palettes hold comma-separated RGB or RGBA swatches. Custom names are
+case sensitive and take precedence over newer
+built-ins with the same name. Classic, Ink, Earth and Pastel keep their
+built-in definitions. Palette mapping uses RGB values.
+.IP
+Choose Colors > Paint Palette > Create Palette to save the current brush
+color as a
+new custom palette. With a custom palette selected, use Add Color to Palette
+or Remove Color from Palette in the same menu. An empty custom palette
+can be filled using the + beside its swatches.
+.IP
+The viewer saves starred colors as
+.BR im.favorite.RRGGBBAA=1 .
+Use im.palette=Favorites to start with the Favorites palette when it
+contains colors. If a custom palette already uses that name, use
+im.palette=Favorites (starred) for the starred colors.
+.IP
+The viewer saves the settings in Settings > Color Mapping. These also control
+CLI Dither
+strokes. Set im.color_source to adaptive (the default) or paint (the active
+paint palette). Set im.color_count to 2 through 256 (default 16) and
+im.quantizer to a quantizer name (default median-cut).
+Set im.dither to a dither method (default floyd-steinberg) and
+im.dither_strength to 0 through 100 (default 100).
+The whole-image CLI quantize and dither operations take their own arguments.
+.TP
+.B im help
+List help topics. Add a command, operation, option or format to see its
+syntax and examples. You can use a concrete operation as a topic, as in
+.BR "im help c300x200+10+20" .
+Use
+.B im help desktop
+for desktop installation and default viewer selection.
+.SH DESKTOP INSTALLATION
+From the imtools directory, run
+.B python3 desktop/package.py install
+to install the command-line tools, manuals, completions and desktop launchers
+for the current user.
+Use
+.B python3 desktop/package.py uninstall
+to remove the installed tools.
+See
+.B python3 desktop/package.py --help
+for installation directory options.
+.TP
+.B macOS
+Apps are installed in
+.IR ~/Applications/imtools .
+Command-line tools go in
+.IR ~/.local/bin .
+Select an image in Finder, then choose File > Get Info > Open with > im >
+Change All to choose im for that file type.
+.TP
+.B Windows
+Programs are installed under
+.IR %LOCALAPPDATA%\ePrograms\eimtools ,
+with executable files in its bin directory and shortcuts in the imtools
+Start menu folder.
+Open Settings > Apps > Default apps > im Image Viewer to choose file types.
+.B python3 desktop/package.py default
+opens Default apps.
+.TP
+.B Linux
+Commands in
+.I ~/.local/bin
+link to programs in
+.IR ~/.local/libexec/imtools .
+Launchers are installed in
+.I $XDG_DATA_HOME/applications
+or
+.I ~/.local/share/applications
+and appear in an imtools submenu on desktops that support it.
+Use the file manager's Open With menu to select a default viewer
+for a file type.
+.B python3 desktop/package.py default
+sets im for supported image MIME types and keeps the current PDF handler.
+.PP
+Installation makes im available as a viewer. Set your preferred default
+separately.
+.SH OPTIONS
+.TP
+.B -h, --help
+Show brief usage. Supply a topic, as in
+.BR "im --help resize" ,
+or put the help flag after a topic, as in
+.BR "im v --help" .
+.TP
+.B --formats
+List readable and writable formats and their codecs in order of preference
+(first argument only). A dash means unavailable.
+.TP
+.B im formats --read, im formats --write
+List input or output format extensions available in this build,
+one per line without a leading dot.
+.TP
+.B -V, --version
+Print the version (first argument only).
+.TP
+.B --
+Treat the remaining arguments as literal filenames.
+The i and d commands accept a thread option and file operands.
+After v, view, t or tui, pass file or directory paths.
+.TP
+.B --siblings
+With v or tui and a single file, open the file and browse the supported images
+beside it. Desktop launchers use this mode. An explicit list keeps its order.
+.TP
+.B -j N, --threads=N
+Set the worker thread count (1\-64; default: available cores, up to 64 workers).
+.TP
+.B -v, --verbose
+Print full image information for one input when there is no output target.
+During conversion, print input and output sizes, timing and codecs used to
+standard error.
+.TP
+.B -o FILE, --output=FILE
+Set the output file explicitly.
+.TP
+.B --quality=N, --effort=N, --lossless
+Aliases for qN, eN (0\-9), and ll respectively.
+.SH CONTACT SHEET OPTIONS
+.TP
+.B --columns N
+Set the maximum number of columns. The default is 4.
+.TP
+.B --cell WxH
+Set the cell width and height in pixels. The default is 160x120.
+.TP
+.B --gap N
+Set the space between cells and at the sheet edges, in pixels. The default is 8.
+.TP
+.B --background COLOR
+Set the background using RRGGBB, RRGGBBAA or
+.BR transparent .
+The default is white (FFFFFF). Choose an alpha-capable output format for
+transparency.
+.SH OPERATIONS
+.TP
+.B 800x600, 800x, x600
+Fit inside a box, or resize to a width or height, preserving aspect ratio.
+.TP
+.B 50%
+Scale by a percentage.
+.TP
+.B 800x600!
+Resize to exact dimensions.
+.TP
+.B 800x600^
+Fill a box and crop to fit.
+.TP
+.B c300x200, c300x200+10+20
+Crop at the center or at x,y.
+.TP
+.B blur:X,Y,W,H[,RADIUS[,METHOD]]
+Blur a rectangular area at the given source coordinates. The rectangle must
+intersect the image. Radius is in pixels (1 through 4096). Omit it to use
+im.blur_radius (default 12). The method defaults to im.blur_method (box).
+Box averages nearby pixels, Gaussian weights them by distance, Motion
+streaks from upper left to lower right, and Surface smooths similar colors
+while preserving
+contrast edges. Use box, gaussian, motion or surface in the command.
+.TP
+.B redact:X,Y,W,H[,RRGGBB]
+Fill a rectangular area that intersects the image with an opaque color.
+Use this for information that
+must be removed from the exported pixels.
+.TP
+.B stroke:X1,Y1,X2,Y2,SIZE,COLOR[,BRUSH[,SEED]]
+Draw between two source pixel centers. SIZE is the diameter in pixels
+(1 through 1024). COLOR takes six hexadecimal RGB digits or eight RGBA
+digits. BRUSH defaults to Round. Brush names are case insensitive and
+include Round, Soft, Chisel, Spray, Fluid, Pencil, Marker, Eraser,
+Velocity, Dither, Blur, Ribbon, Charcoal and Confetti. Ribbon draws twisting
+strands, Charcoal leaves a grainy mark and Confetti scatters flecks. A CLI
+Velocity stroke has a smooth, constant width and round ends. SEED takes an
+unsigned decimal integer from 0 through 4294967295.
+.IP
+Blur uses the same radius and method as Blur Area. Above radius 16, the
+brush uses a bounded set of samples to keep strokes responsive.
+.IP
+Dither uses the palette source, count, quantizer, method and strength
+from the shared settings file. The adaptive palette samples the image and
+the first dab at the starting endpoint. The paint palette comes from
+im.palette. The stroke preserves
+source alpha and uses COLOR alpha as opacity. Dither ignores COLOR RGB
+and SEED.
+.TP
+.B r90, r180, r270
+Rotate clockwise.
+.TP
+.B fh, fv
+Flip horizontally or vertically.
+.TP
+.B bw
+Convert to grayscale.
+.TP
+.B quantize:N[,QUANTIZER[,DITHER[,STRENGTH]]]
+Build a palette of up to N colors (1 through 256) from the image.
+Quantizers are median-cut, wu, kmeans and popularity. Defaults are
+median-cut, none and 100. See dither below for methods and strength.
+Aliases for median-cut and kmeans are median and k-means.
+Median-cut divides color ranges. Wu splits colors to reduce squared error,
+and kmeans refines that result by reassigning colors to their nearest
+clusters. Popularity picks the most frequent bins.
+.TP
+.B dither:METHOD[,PALETTE[,STRENGTH]]
+Map pixels to a fixed palette. Palettes include mono (the default),
+gray2 through gray256, web, gameboy, cga, ega and pico8.
+Use a built-in or configured paint palette by name, or join up to
+256 RGB colors with +, as in
+.BR dither:bayer4,18202B+FFFFD0 .
+.IP
+CLI conversion with the System palette uses deterministic colors. It uses
+the built-in dark palette with im.appearance=dark and the built-in light
+palette with im.appearance=light or im.appearance=system.
+.IP
+Dither methods are none (nearest-color mapping), bayer2, bayer4, bayer8,
+random, floyd-steinberg, atkinson, jarvis-judice-ninke, stucki, burkes, sierra,
+sierra-two-row and sierra-lite. STRENGTH is an integer from 0 through 100
+(default 100). At 0, mapping uses the nearest color. Both operations
+preserve alpha and skip RGB under zero alpha.
+Aliases are fs, jjn, bayer or ordered (bayer4), and sierra2.
+Bayer methods repeat square patterns, and random gives repeatable grain.
+Floyd-Steinberg and the other error diffusion methods spread rounding error
+into neighboring pixels.
+.TP
+.B b+10, k-20, g2.2
+Adjust brightness, contrast or gamma.
+.TP
+.B q80
+Set encoding quality (0\-100).
+.TP
+.B ll
+Request lossless encoding where the selected format and backend support it.
+JPEG has no lossless mode. Decoding and operations may already discard
+precision, metadata, animation, color information or hidden RGB, even if the
+encoder is lossless. Pixel operations use RGBA8; native decoding may round
+low-alpha RGB and discard RGB under zero alpha.
+.TP
+.B e0 ... e9
+Set encoding effort. The effect on speed and file size depends on the codec.
+e0 still compresses. With libdeflate, e9 uses compression level 12.
+.SH TARGETS
+.TP
+.B out.png
+Write one output file, selecting the format by extension.
+.TP
+.B .webp
+Write each input next to the original in the specified format.
+An explicit output filename with a recognized extension must match this format;
+conflicts are rejected before writing. Extensionless outputs and stdout may use
+an explicit format target.
+.TP
+.B dir/
+Write into a directory; combine with a format target such as .webp.
+.TP
+.B -
+As an input, read standard input. As a target, write one image to standard
+output. Standard output uses the input format unless you add a format
+target. With standard input and a format target alone, the output goes to
+standard output automatically.
+.TP
+.B =
+Allow overwriting input files (otherwise refused).
+.PP
+Pixel operations require an output target.
+With two or more files and no explicit target, the last file is the output.
+Prefix filenames that look like operations with ./, or put them after --.
+Conversions use atomic replacement and preserve existing POSIX permission bits.
+im refuses symlink destinations. Replacing a hardlink changes only the
+named entry. Batch outputs that collide are rejected before any writes.
+.SH IMAGE FORMATS
+The working image uses 8-bit RGBA. Conversion exports one image.
+GIF, JPEG XL and animated WebP (with libwebpdemux) use the first frame.
+GIF output requires giflib. It preserves colors that fit in a 256-entry
+palette and quantizes larger palettes. Alpha below 128 becomes transparent.
+With ll, GIF output requires exactly representable colors and transparency.
+.PP
+PBM reads plain and raw bitmaps and writes packed black-and-white rows.
+TIFF uses the first image. With libtiff, unassociated RGB and grayscale alpha
+are preserved when reducing 8- and 16-bit samples to the working precision.
+HEIC can use libheif with an HEVC codec, macOS ImageIO or Windows WIC.
+ImageIO can also read WebP, AVIF and JPEG XL and write AVIF when the
+installed macOS version provides those codecs. Premultiplied AVIF
+requires libavif on systems whose native decoder discards that alpha.
+ImageIO writes lossy AVIF up to q99. Lossless AVIF output needs libavif.
+Native HEIC encoders use their highest quality setting for ll.
+.PP
+SVG input uses librsvg and cairo at 96 DPI. The viewBox supplies
+missing dimensions or an aspect ratio when only one dimension is set.
+The input limit is 8 MiB,
+8192 pixels per side and 16 million pixels total.
+External resources are disabled.
+.PP
+ICO reads PNG and uncompressed 1/4/8/16/24/32-bit DIB images with alpha
+or an AND mask. It writes one PNG icon up to 256 by 256.
+ICNS chooses the largest supported representation. It reads PNG and common
+legacy RGB/ARGB chunks and writes a single square 16, 32, 64, 128, 256,
+512 or 1024 pixel icon. Icon families and layers are discarded.
+.PP
+JPEG 2000 supports boxed JP2 and raw J2K codestreams. OpenJPEG reads
+grayscale, RGB and baseline sYCC samples up to 16 bits, then converts
+them to RGBA8. Use JP2 to identify alpha and color space for other readers.
+The OpenJPEG limit is 128 MiB, 32768 pixels per side and 16 million pixels.
+The .j2c and .jpc extensions select J2K.
+.PP
+Camera RAW input uses LibRaw or a supported macOS ImageIO camera codec.
+Supported cameras depend on the library or OS. RAW includes .dng, .cr2,
+\&.cr3, .crw, .nef, .nrw, .arw, .raf, .orf, .rw2 and .pef.
+Keep the camera extension when the sensor format has no distinct signature.
+Camera development uses the recorded white balance when available.
+The RAW decoder accepts up to 256 MiB and 67108864 pixels.
+Native and LibRaw development can produce different crops and colors.
+.PP
+PDF input requires Poppler and cairo. The first page is rasterized on white
+at 96 DPI using its rotated crop box. Password-protected documents require
+an unlocked input. The input limit is 64 MiB, 8192 pixels per side and
+16 million output pixels.
+.PP
+PSD reads merged RGB and grayscale images with 8- or 16-bit samples and
+raw, PackBits or ZIP compression, including ZIP prediction. ZIP raster data
+is limited to 128 MiB after decompression. Export uses 8-bit samples.
+Common readers differ in their handling of PSD composite transparency.
+.PP
+Radiance HDR reads flat, legacy RLE and scanline-RLE RGBE in both axis
+orders and all orientations, up to 16 million pixels. Output drops alpha
+and uses scanline RLE for widths from 8 through 32767.
+OpenEXR supports a single scanline part with full-resolution R/G/B
+channels and optional A. EXR is limited to 8192 pixels per dimension
+and 4 million pixels total. The input file limit is 128 MiB.
+EXR compression support depends on the installed OpenEXR version.
+With OpenEXR 3.1 or 3.2, ambiguous equal-size B44/B44A chunks are
+rejected. Newer releases can decode those chunks.
+HDR/EXR linear RGB is assumed to have sRGB primaries and converted to 8-bit
+sRGB, clamping negative, non-finite and values above 1 without tone mapping.
+HDR/EXR export converts the 8-bit pixels back to linear RGB at the
+precision and gamut of the processed image. EXR write uses
+32-bit floating-point RGBA. Use .rgbe as an alias for .hdr.
+Extension aliases include .jpeg and .jfif for .jpg, .heif for .heic,
+\&.tif for .tiff, and .pnm for .ppm.
+Quote shell metacharacters in operations, for example '800x600!'.
+.SH EXAMPLES
+.nf
+im photo.jpg
+im i photo.jpg
+im help crop
+im --help webp
+im v --help
+im photo.jpg 1600x q80 out.webp
+im photo.jpg 50% .png - > half.png
+im - .png < photo.jpg > photo.png
+im *.jpg 1600x q80 .avif out/
+im *.png ll e9 =
+im v ~/Pictures/
+im tui ~/Pictures/
+im shot.png redact:20,30,180,40 out.png
+im photo.png quantize:16,wu,bayer4,75 out.png
+im photo.png dither:floyd-steinberg,gameboy out.png
+im t shot.png
+im d photo.png photo.webp
+im sheet --columns 3 --cell 240x180 -o contact.png *.jpg
+pst @ im
+pst @ - | im - 50% shot.webp
+.fi
+.SH FILES
+The shared settings file serves
+.BR im ,
+.BR pst ,
+and
+.BR pstray .
+.TP
+.B macOS
+.I "~/Library/Application Support/imtools/config"
+.TP
+.B Linux
+.I $XDG_CONFIG_HOME/imtools/config
+or
+.I ~/.config/imtools/config
+.TP
+.B Windows
+.I %APPDATA%\eimtools\econfig
+.PP
+An absolute
+.B XDG_CONFIG_HOME
+sets the base directory on macOS and Linux.
+.B IMTOOLS_CONFIG
+selects a file directly and bypasses legacy lookup.
+.PP
+If the shared settings file is missing, the tools read an older
+.I imtools.conf
+when present. Its location is
+.I $XDG_CONFIG_HOME/imtools.conf
+when that base is absolute on macOS or Linux, otherwise
+.IR ~/.config/imtools.conf ,
+or
+.I %APPDATA%\eimtools.conf
+on Windows.
+.B im config init
+or the first successful preference write copies those settings to the new
+file, preserving the old file. A live installation runs
+.B im config init
+when
+.B IMTOOLS_CONFIG
+is unset or empty.
+.SH ENVIRONMENT
+.TP
+.B IMTOOLS_CONFIG
+Override the shared settings file path printed by im config.
+.TP
+.B IM_SKIP
+Comma-separated codec backends to disable, such as imageio or built-in.
+.TP
+.B IM_TERM
+Terminal image protocol: kitty, iterm, sixel or blocks. An explicit protocol
+can emit escape sequences even to redirected output. Otherwise a non-terminal
+output stream produces plain image information.
+.TP
+.B NO_COLOR, TERM=dumb
+Disable automatic CLI color and automatic terminal image protocols.
+.TP
+.B IM_VIEW_EXPORT
+Linux viewer export destination. The file must be new and any recognized
+extension must match the selected format. Without this variable, export writes
+basename.edited-N.EXT in the current directory.
+macOS and Windows use native Save As dialogs. All viewer exports refuse to
+replace existing files, including original images.
+.SH EXIT STATUS
+0 on success, 1 on processing failure or differing images, and 2 on usage
+errors or when the compare command cannot read an image.
+.SH SEE ALSO
+.BR pst (1)

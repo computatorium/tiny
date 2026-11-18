@@ -1,0 +1,106 @@
+#compdef pst
+
+# Install _pst in a directory on $fpath.
+
+_pst_dest() {
+  if (( record )); then
+    local -a automatic=('.mp4:timestamped MP4')
+    _describe -t destinations 'destination' automatic
+    _files -r '/' -g '*.(#i)mp4'
+    return
+  fi
+  local -a dests
+  local ext
+  dests=('im:open in im' '-:write to standard output' '+:copy to the clipboard')
+  for ext in $formats; do
+    dests+=("-.$ext:$ext on standard output" "+.$ext:$ext on the clipboard" ".$ext:auto-named $ext file")
+  done
+  _describe -t destinations 'destination' dests
+  _files -r '/' -g "*.(#i)(${(j:|:)formats})"
+}
+
+_pst_window() {
+  local -a fixed screens windows queries lines
+  local line
+  setopt localoptions extendedglob
+  fixed=('\::all screens' '.:focused window' '@:pick a region or window')
+  lines=("${(@f)$(command pst -l 2>/dev/null)}")
+  for line in $lines; do
+    if [[ $line == (#b)(:[0-9]##)[[:space:]]##(*) ]]; then
+      screens+=("${match[1]//:/\\:}:${match[2]}")
+    elif [[ $line == (#b)([0-9]##)[[:space:]]##([^[:space:]]##)[[:space:]]##(*) ]]; then
+      windows+=("${match[1]}:${match[2]}  ${match[3]}")
+      queries+=("${match[3]//:/\\:}:window ${match[1]}")
+    fi
+  done
+  _describe -t fixed 'window' fixed
+  (( $#screens )) && _describe -t screens 'screen' screens
+  (( $#windows )) && _describe -t windows 'window id' windows
+  (( $#queries )) && _describe -t queries 'window query' queries
+  _pst_dest
+}
+
+_pst_topics() {
+  local -a topics
+  topics=(${(f)"$(command pst help topics 2>/dev/null)"})
+  if [[ $1 == top ]]; then
+    topics=("${(@)topics:#(help|config|record|im)}")
+  fi
+  _wanted topics expl 'help topic' compadd -a topics
+}
+
+_pst() {
+  local record=0
+  local -a formats=(png jpg jpeg webp jxl avif heic heif tiff tif bmp gif ppm pgm pam pbm qoi tga ico icns psd hdr exr jp2 j2k)
+  if (( CURRENT > 2 )); then
+    case ${(Q)words[2]} in
+      help|--help|-h)
+        (( CURRENT == 3 )) && _pst_topics topic
+        return
+        ;;
+      record) record=1 ;;
+    esac
+  elif (( CURRENT == 2 )); then
+    local -a commands=('help:show help for a topic' 'config:print the settings path' 'record:record screen video')
+    _describe -t commands 'command' commands
+    _pst_topics top
+  fi
+
+  local i
+  local -a words=("${words[@]}")
+  for (( i = 2; i < CURRENT; i++ )); do
+    words[i]=${(Q)words[i]}
+  done
+  if (( record )); then
+    shift words
+    local CURRENT=$((CURRENT - 1))
+    _arguments -S \
+      '(-c --cursor)'{-c,--cursor}'[include the pointer]' \
+      '(-s --silent)'{-s,--silent}'[suppress the saved path]' \
+      '--fps=[frames per second]:fps:(24 30 60 120)' \
+      '--duration=[stop after this interval]:seconds: ' \
+      '--stop-stdin[stop on stdin input or EOF]' \
+      '(- *)'{-h,--help}'[show recording help]' \
+      '1: :_pst_window' '2: :_pst_dest'
+    return
+  fi
+
+  _arguments -s -S \
+    '(-c --cursor)'{-c,--cursor}'[include the pointer]' \
+    '(-d --delay)'{-d+,--delay=}'[wait before capture (fractions accepted)]:seconds: ' \
+    '(-q --quality)'{-q+,--quality=}'[quality from 1 to 100]:quality:(90 100)' \
+    '(-i --info)'{-i,--info}'[print backend, displays, clipboard, encoders]' \
+    '(- *)--formats[list installed screenshot writers]' \
+    '(-l --list)'{-l,--list}'[list screens and windows]' \
+    '(-p --pick-color)'{-p,--pick-color}'[print a pixel color and copy its hex value]' \
+    '--no-copy[with -p, print the color without copying it]' \
+    '--copy[also copy the screenshot as PNG]' \
+    '(-s --silent)'{-s,--silent}'[suppress success messages]' \
+    '(-v --verbose)'{-v,--verbose}'[report backend, matched window, encoder]' \
+    '(- *)'{-h,--help}'[show help]' \
+    '(- *)'{-V,--version}'[print the version]' \
+    '1: :_pst_window' \
+    '2: :_pst_dest'
+}
+
+_pst "$@"
