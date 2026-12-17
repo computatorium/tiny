@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=color-scheme content="light dark">
+<title>paste</title>
+<link rel=icon href="data:,">
+<style>
+:root{
+  --bg:#fafafa;--fg:#222;--mu:#888;--fa:#aaa;--li:#eee;--ac:#47f;--ah:#25d;--sel:#47f3;--mark:#fff4c2;--lh:20px;
+  --k:#a626a4;--s:#50a14f;--n:#986801;--c:#8a8b91;--t:#c18401;--f:#4078f2;--v:#0184bc;--g:#e45649;--m:#a0a1a7;--i:#e6ffec;--d:#ffebe9
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#141414;--fg:#ddd;--mu:#888;--fa:#5a5a5a;--li:#242424;--ac:#6af;--ah:#9cf;--sel:#6af4;--mark:#3a3420;
+  --k:#c678dd;--s:#98c379;--n:#d19a66;--c:#5c6370;--t:#e5c07b;--f:#61afef;--v:#56b6c2;--g:#e06c75;--m:#7f848e;--i:#1c3324;--d:#3d1f22
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px/var(--lh) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--li);white-space:nowrap}
+header a{color:var(--fg);text-decoration:none;font-weight:500}
+button,select,input{font:inherit;color:var(--ac);background:none;border:0;padding:0;margin:0;cursor:pointer}
+button:hover,select:hover{color:var(--ah)}
+button.on{color:var(--fg)}
+:focus-visible{outline:1px dotted var(--ac);outline-offset:2px}
+#ta:focus-visible{outline:0}
+select{appearance:none;-webkit-appearance:none}
+select option{color:var(--fg);background:var(--bg)}
+input{color:var(--fg);cursor:text;border-bottom:1px solid var(--ac);outline:0;width:11em}
+#st{margin-left:auto;color:var(--mu);font-size:12px}
+#st.big{color:var(--g)}
+#ed{flex:1;overflow:auto;position:relative}
+#in{display:flex;min-width:max-content;min-height:100%}
+#gut{position:sticky;left:0;z-index:1;margin:0;padding:12px 10px 40vh 16px;text-align:right;color:var(--fa);background:var(--bg);font:inherit;line-height:var(--lh);user-select:none;cursor:pointer;min-width:3.2em}
+#gut:hover{color:var(--mu)}
+#code{display:grid;flex:1}
+#hl,#ta{grid-area:1/1;margin:0;padding:12px 40px 40vh 6px;border:0;font:inherit;line-height:var(--lh);tab-size:4;white-space:pre;letter-spacing:0;overflow-wrap:normal;font-variant-ligatures:none;font-feature-settings:'liga' 0,'calt' 0}
+#hl>div{min-height:var(--lh)}
+#hl>.L{background:var(--mark)}
+#ta{resize:none;overflow:hidden;background:none;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--fg);outline:0;cursor:text}
+#ta::selection{background:var(--sel)}
+.w #hl,.w #ta{white-space:pre-wrap;overflow-wrap:anywhere}
+.w #in{min-width:0}
+.w #gut{display:none}
+.w #hl,.w #ta{padding-left:16px}
+#lock{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:var(--bg)}
+#lock[hidden]{display:none}
+#lock p{margin:0 0 10px;color:var(--mu)}
+.locked header>:not(#home){visibility:hidden}
+#lock .e{color:var(--g)}
+.k{color:var(--k)}.s{color:var(--s)}.n{color:var(--n)}.c{color:var(--c);font-style:italic}.t{color:var(--t)}.f{color:var(--f)}
+.v{color:var(--v)}.g{color:var(--g)}.a{color:var(--n)}.m{color:var(--m)}.h{color:var(--g);font-weight:600}.b{font-weight:600}.e{font-style:italic}
+.u{color:var(--f);text-decoration:underline;text-decoration-color:var(--fa)}
+.i{background:var(--i)}.d{background:var(--d)}
+@media(max-width:600px){body{font-size:16px;--lh:22px}#st{margin-left:0;flex-basis:100%}#gut{padding-left:8px;min-width:2.6em}}
+@supports(-webkit-touch-callout:none){#hl{padding-left:9px;padding-right:43px}.w #hl{padding-left:19px}}
+@media print{header,#gut,#ta,#lock{display:none!important}html,body{height:auto;display:block}#ed{overflow:visible}#in{min-width:0}#hl{white-space:pre-wrap;overflow-wrap:anywhere;padding:0}#hl>.L{background:none}}
+</style>
+<header>
+  <a href="./" id=home title="new paste">paste</a>
+  <button id=bcopy title="copy link (ctrl/cmd+s)">copy</button>
+  <button id=braw title="open as plain text">raw</button>
+  <button id=bsave title="download">save</button>
+  <select id=lang title="language" aria-label=language></select>
+  <button id=bwrap title="wrap long lines (alt+z). hides line numbers">wrap</button>
+  <button id=block title="encrypt with a password">lock</button>
+  <input id=pw type=password placeholder="password ⏎" aria-label=password hidden autocomplete=new-password>
+  <input id=file type=file hidden>
+  <span id=st></span>
+</header>
+<div id=ed>
+  <div id=in>
+    <pre id=gut>1</pre>
+    <div id=code>
+      <pre id=hl></pre>
+      <textarea id=ta spellcheck=false autocomplete=off autocorrect=off autocapitalize=off wrap=off aria-label=text></textarea>
+    </div>
+  </div>
+  </div>
+<form id=lock hidden><div><p id=lmsg>locked</p><input id=lpw type=password placeholder="password" aria-label=password autocomplete=current-password> <button>open</button></div></form>
+
+<script id=cx>
+// Context-mixing compressor. The link format depends on every constant here and on DICT:
+// change any of them and old links stop opening.
+const DICT="<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title><\/title>\n<link rel=\"stylesheet\" href=\"style.css\">\n<script src=\"https://www.example.com/index.js\"><\/script>\n<\/head>\n<body>\n<div class=\"container\"><a href=\"#\"><span><\/span><\/a><\/div>\n<\/body>\n<\/html>\nbody { margin: 0; padding: 0; color: #fff; background: #000; font-family: sans-serif; display: flex; }\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(int argc, char **argv) {\n    if (argc < 2) {\n        fprintf(stderr, \"usage: %s file\\n\", argv[0]);\n        return 1;\n    }\n    for (int i = 0; i < n; i++) {\n        printf(\"%d\\n\", i);\n    }\n    return 0;\n}\n#include <iostream>\n#include <vector>\nusing namespace std;\nstatic const unsigned char *buf = NULL; struct size_t void sizeof(\nstd::string std::vector<int> std::cout << \"Hello, World!\" << std::endl;\n#!/usr/bin/env python3\nimport os\nimport sys\nimport json\nfrom typing import List, Optional\n\nclass Foo(object):\n    def __init__(self, name: str) -> None:\n        self.name = name\n\n    def get(self, key, default=None):\n        try:\n            with open(path, \"r\") as f:\n                return json.load(f)\n        except Exception as e:\n            raise ValueError(f\"invalid: {e}\")\n        elif not None and True or False:\n\nif __name__ == \"__main__\":\n    main()\nimport React, { useState, useEffect } from 'react';\nconst express = require('express');\nexport default async function App({ children }) {\n  const [value, setValue] = useState(null);\n  const result = await fetch(url).then((res) => res.json());\n  document.querySelector('#id').addEventListener('click', (event) => {\n    console.log(`error: ${err.message}`);\n  });\n  if (typeof x === 'undefined' || x !== null) {\n    throw new Error('not found');\n  }\n  return items.map(item => item.id).filter(Boolean);\n}\ninterface Props { name: string; value?: number; readonly boolean; }\nmodule.exports = { };\npackage main\n\nimport (\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc main() {\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tfmt.Println(\"hello\")\n\tdefer func() {\n}\nuse std::collections::HashMap;\npub fn new() -> Self {\n    let mut result = Vec::new();\n    match self { Some(x) => Ok(x), None => Err(e), }\n    println!(\"{}\", x);\n}\n#[derive(Debug, Clone)]\nimpl struct enum pub(crate) &str String usize u32 unwrap()\npackage com.example;\nimport java.util.List;\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"\");\n    }\n    private final String name;\n    @Override\n    protected void\n}\nusing System;\nnamespace App { public string Name { get; set; } }\nrequire 'json'\n  def initialize(name)\n    @name = name\n  end\nend\n<?php\necho $_GET['id'];\n$this->name = function ($value) { return $value; };\n#!/bin/bash\nset -euo pipefail\nif [ -z \"$1\" ]; then\n  echo \"Usage: $0\" >&2\n  exit 1\nfi\nfor f in *.txt; do cat \"$f\" | grep -v '^#' | sort | uniq; done\nsudo apt-get install -y curl\ngit commit -m \"fix\"\nnpm install\ndocker run --rm -it\nSELECT id, name, COUNT(*) FROM users WHERE id = 1 AND created_at IS NOT NULL GROUP BY name ORDER BY id DESC LIMIT 10;\nCREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name VARCHAR(255) NOT NULL);\nINSERT INTO users VALUES ('', 0);\n{\n  \"name\": \"\",\n  \"version\": \"1.0.0\",\n  \"description\": \"\",\n  \"dependencies\": {\n    \"type\": \"string\",\n    \"id\": 1,\n    \"enabled\": true, \"items\": [], \"value\": null\n  }\n}\nversion: '3'\nservices:\n  - name: test\n    image: latest\n    ports:\n[package]\ndiff --git a/ b/\n--- a/\n+++ b/\n@@ -1,6 +1,7 @@\nTraceback (most recent call last):\n  File \"main.py\", line 1, in <module>\nTypeError: Cannot read properties of undefined (reading 'length')\n    at Object.<anonymous> (node:internal/modules/cjs/loader:1105:14)\n2026-01-01T00:00:00.000Z [INFO] [ERROR] 127.0.0.1 http://localhost:8080/ \n// TODO: this is the function that returns a value from the list\n# This is a comment. The quick way to use it is with an example, and you can not have the\nThe people of the world and that they would have been in there. I think it is for you, but this was what we are. If you want to know how to do that, please let me know. Thanks!\n"
+const TE=new TextEncoder,TD=new TextDecoder,DB=TE.encode(DICT)
+const EXP=new Float64Array(4096),LOG=new Float64Array(4096),RATE=new Float64Array(256)
+{const ex=x=>{let n=1,s=1;x/=1024;for(let i=1;i<9;i++)s+=n*=x/i;for(let i=0;i<10;i++)s*=s;return s}
+ for(let i=0;i<4096;i++)EXP[i]=1/(1+ex((2048-i)/170.5))
+ for(let i=0,j=0;i<4096;i++){const p=(i+.5)/4096;while(j<4094&&EXP[j+1]<p)j++;const a=EXP[j],b=EXP[j+1];LOG[i]=(j-2048+Math.min(1,Math.max(0,(p-a)/(b-a))))/170.5}
+ for(let i=0;i<256;i++)RATE[i]=1/(i+1.5)}
+function sq(d){d=d*170.5+2048;if(d<1)d=1;if(d>4094)d=4094;const k=d|0;return EXP[k]+(EXP[k+1]-EXP[k])*(d-k)}
+function cm(src,n,dec){
+  const D=DB.length,N=8,M=10
+  let bits=17;while(bits<22&&1<<bits<(D+n)*12)bits++
+  const sh=32-bits,P=new Int16Array(N<<bits),C=new Uint8Array(N<<bits),buf=new Uint8Array(D+n)
+  buf.set(DB);if(!dec)buf.set(src,D)
+  const out=[],h=new Int32Array(N),ix=new Int32Array(N),x=new Float64Array(M)
+  const W1=new Float64Array(M*256).fill(.3),W2=new Float64Array(M*2048).fill(.3)
+  const mh=new Int32Array(65536),MP=new Float64Array(64).fill(.75),A=new Float64Array(33*65536),T=new Uint8Array(65536)
+  let lo=0,hi=0xffffffff,v=0,ip=0,ptr=0,len=0,word=0,pw=0,line=0,above=0
+  if(dec)for(let i=0;i<4;i++)v=v*256+(src[ip++]|0)
+  for(let pos=0;pos<D+n;pos++){
+    const coding=pos>=D,sym=buf[pos],c1=pos?buf[pos-1]:0
+    let c0=1
+    for(let b=7;b>=0;b--){
+      let seen=0
+      for(let i=0;i<N;i++){
+        const j=ix[i]=(i<<bits)+(Math.imul(h[i]+Math.imul(c0,0x2F0B4C47)|0,0x9E3779B1)>>>sh)
+        if(C[j]){if(i<6)seen++;x[i]=LOG[(P[j]>>4)+2048]}else x[i]=0
+      }
+      let eb=-1,ml=0
+      if(len&&((buf[ptr]|256)>>b+1)===c0){eb=buf[ptr]>>b&1;ml=len<31?len:31;const s=LOG[MP[ml]*4095|0];x[8]=eb?s:-s}else{x[8]=0;len=0}
+      x[9]=.3
+      const w1=M*c0,w2=M*((ml?1+(ml>>3):0)*8+seen)
+      let d1=0,d2=0;for(let i=0;i<M;i++){d1+=x[i]*W1[w1+i];d2+=x[i]*W2[w2+i]}
+      const p1=sq(d1),p2=sq(d2),d=(d1+d2)/2,p=sq(d)
+      const ap=Math.min(31.99,Math.max(0,(d+12)*32/24)),ak=ap|0,af=ap-ak,cx=(c0|c1<<8)&65535,ai=33*cx+ak
+      if(!T[cx]){T[cx]=1;for(let k=0;k<33;k++)A[33*cx+k]=EXP[k<32?k*128:4095]}
+      const pf=(p+A[ai]*(1-af)+A[ai+1]*af)/2
+      let bit
+      if(coding){
+        let r=Math.floor(pf*65536);r=r<1?1:r>65535?65535:r
+        const mid=lo+Math.floor((hi-lo)*r/65536)
+        bit=dec?(v<=mid?1:0):sym>>b&1
+        if(bit)hi=mid;else lo=mid+1
+        while(Math.floor(lo/16777216)===Math.floor(hi/16777216)){
+          if(dec)v=(v%16777216)*256+(src[ip++]|0);else out.push(Math.floor(hi/16777216))
+          lo=(lo%16777216)*256;hi=(hi%16777216)*256+255
+        }
+      }else bit=sym>>b&1
+      A[ai]+=(bit-A[ai])*.02*(1-af);A[ai+1]+=(bit-A[ai+1])*.02*af
+      const e1=(bit-p1)*.02,e2=(bit-p2)*.02
+      for(let i=0;i<M;i++){W1[w1+i]+=e1*x[i];W2[w2+i]+=e2*x[i]}
+      const t=bit?32767:-32768
+      for(let i=0;i<N;i++){const j=ix[i],c=C[j];P[j]+=(t-P[j])*RATE[c];if(c<20)C[j]=c+1}
+      if(eb>=0){MP[ml]+=((eb===bit?1:0)-MP[ml])*.02;if(eb!==bit)len=0}
+      c0=c0*2+bit
+    }
+    const c=c0&255;buf[pos]=c
+    const L=c|32
+    if(L>96&&L<123||c>127||c===95||c>47&&c<58)word=Math.imul(word+L,0x2F0B4C47);else if(word){pw=word;word=0}
+    if(c===10){above=line;line=pos+1}
+    const a=pos>0?buf[pos-1]:0,bb=pos>1?buf[pos-2]:0,cc=pos>2?buf[pos-3]:0,w4=c|a<<8|bb<<16|cc<<24
+    const up=above+(pos+1-line),uc=up<line?buf[up]:10
+    h[0]=0;h[1]=c+256;h[2]=(w4&0xffff)+0x20000;h[3]=Math.imul(w4&0xffffff,0x3D4D51CB)+3
+    h[4]=Math.imul(w4,0x3D4D51CB)+4
+    h[5]=Math.imul(Math.imul(w4,0x3D4D51CB)+(pos>3?buf[pos-4]:0)*256+(pos>4?buf[pos-5]:0),0x1B873593)+5
+    h[6]=Math.imul(word+Math.imul(pw,31)+(word?0:c),0x1B873593)+6
+    h[7]=Math.imul(word||(uc<<8|c),0x3D4D51CB)+7
+    if(len){ptr++;len++}
+    const m=(Math.imul(w4,0x2F0B4C47)+(pos>3?buf[pos-4]:0)*0x3D4D51>>>0)>>>16
+    if(!len&&mh[m]){ptr=mh[m];while(len<32&&ptr-len-1>=0&&buf[ptr-1-len]===buf[pos-len])len++;if(len<4)len=0}
+    mh[m]=pos+1
+  }
+  if(dec)return buf.subarray(D)
+  for(let k=1;k<5;k++){const s=2**(32-8*k),t=Math.ceil(lo/s)*s;if(t<=hi){for(let i=0;i<k;i++)out.push(Math.floor(t/2**(24-8*i))&255);break}}
+  while(out.length&&!out[out.length-1])out.pop()
+  return Uint8Array.from(out)
+}
+function vw(o,v){while(v>127){o.push(v%128+128);v=Math.floor(v/128)}o.push(v)}
+function vr(u,p){let v=0,m=1,b;do{b=u[p++];if(b===undefined)throw 0;v+=(b&127)*m;m*=128}while(b>127);return[v,p]}
+// payload: varint(bytes*4 + hasLang*2) [len lang] stream.  odd first varint = encrypted (see seal).
+function pack(t,lang){
+  const b=TE.encode(t),o=[];vw(o,b.length*4+(lang?2:0))
+  if(lang){const l=TE.encode(lang);o.push(l.length,...l)}
+  const c=cm(b,b.length,0),r=new Uint8Array(o.length+c.length);r.set(o);r.set(c,o.length);return r
+}
+function unpack(u){
+  let[H,p]=vr(u,0),lang=''
+  if(H&1||H/4>1<<24)throw 0
+  if(H&2){const l=u[p++];lang=TD.decode(u.subarray(p,p+l));p+=l}
+  return{t:TD.decode(cm(u.subarray(p),Math.floor(H/4),1)),lang}
+}
+</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const ta=$('ta'),hlp=$('hl'),gut=$('gut'),ed=$('ed'),st=$('st'),sel=$('lang'),pwi=$('pw')
+
+/* ---------- highlighting ---------- */
+const E=s=>s.replace(/[&<>]/g,c=>c=='&'?'&amp;':c=='<'?'&lt;':'&gt;')
+const sp=(c,t)=>t.indexOf('\n')<0?`<span class=${c}>${E(t)}</span>`:t.split('\n').map(x=>x?`<span class=${c}>${E(x)}</span>`:'').join('\n')
+const R=String.raw
+const DQ=R`"(?:\\.|[^"\\\n])*"?`,SQ=R`'(?:\\.|[^'\\\n])*'?`,BT=R`\x60(?:\\[\s\S]|[^\\\x60])*\x60?`
+const DQM=R`"(?:\\[\s\S]|[^"\\])*"?`,EOF=R`(?![\s\S])`
+const TQ=q=>q+R`[\s\S]*?(?:`+q+'|'+EOF+')'
+const BC=[[R`/\*`,R`\*/`]],SL=[R`//.*`],HS=[R`#.*`]
+const NUM=R`\b(?:0[xX][\dA-Fa-f_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*(?:\.[\d_]+)?(?:[eE][+-]?\d+)?)[a-zA-Z\d]*\b|\B\.\d+\b`
+const NO='(?!)'
+const LANGS={},ORDER=[]
+function S(s){return new Set(s?s.split(' '):[])}
+function mk(id,name,ext,o){
+  o=Object.assign({},o);o.id=id;o.name=name;o.ext=ext||id
+  if(!o.f){
+    const P=[],C=[],add=(r,c)=>{P.push(r);C.push(c)}
+    for(const[r,c]of o.pre||[])add(r,c)
+    for(const[a,b]of o.bc||[])add(a+R`[\s\S]*?(?:`+b+'|'+EOF+')','c')
+    for(const r of o.lc||[])add(r,'c')
+    for(const r of o.st||[DQ,SQ])add(r,'s')
+    for(const[r,c]of o.ex||[])add(r,c)
+    add(o.num||NUM,'n')
+    add(o.wd||R`[A-Za-z_$][\w$]*`,'w')
+    o.re=new RegExp(P.map(p=>'('+p+')').join('|'),'gm'+(o.fl||''))
+    o.C=C;o.K=S(o.kw);o.T=S(o.ty);o.B=S(o.bi)
+  }
+  LANGS[id]=o;ORDER.push(id)
+  return o
+}
+function word(L,w,s,i){
+  const k=L.ci?w.toLowerCase():w
+  if(L.K.has(k))return'k'
+  if(L.T.has(k))return't'
+  if(L.B.has(k))return'v'
+  if(L.fn!==0&&(s[i]=='('||L.fn==2&&s[i]==' '&&s[i+1]=='('))return'f'
+  if(L.cap!==0&&w.length>1&&w.charCodeAt(0)<91&&w.charCodeAt(0)>64)return/^[A-Z][A-Z\d_]+$/.test(w)?'v':L.cap||'t'
+  return''
+}
+function hl(s,id){
+  const L=LANGS[id]
+  if(!L||L.plain)return E(s)
+  if(L.f)return L.f(s)
+  const re=L.re,C=L.C;let o='',last=0,m
+  re.lastIndex=0
+  while((m=re.exec(s))){
+    const t=m[0]
+    if(!t){re.lastIndex++;continue}
+    let g=1;while(m[g]===undefined)g++
+    let c=C[g-1]
+    const end=m.index+t.length
+    if(m.index>last)o+=E(s.slice(last,m.index))
+    if(typeof c=='function')o+=c(t,s,m.index)
+    else{
+      if(c=='w')c=word(L,t,s,end)
+      else if(c=='W')c=word(L,t,s,end)||'f'
+      o+=c?sp(c,t):E(t)
+    }
+    re.lastIndex=last=end
+  }
+  return o+E(s.slice(last))
+}
+
+const CK='auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef union volatile while _Alignas _Alignof _Atomic _Bool _Generic _Noreturn _Static_assert _Thread_local'
+const CT='void char short int long float double signed unsigned bool size_t ssize_t off_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t uintptr_t intptr_t ptrdiff_t wchar_t FILE va_list'
+const CPRE=[[R`^[ \t]*#[ \t]*\w+(?:[ \t]*<[^>\n]*>)?`,'m']]
+const JSK='async await break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield get set'
+const JSB='true false null undefined NaN Infinity console window document globalThis require module exports arguments'
+const JSRE=R`(?<=(?:^|=>|[=(,:;!&|?{}\[]|return|typeof)\s*)\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuyv]*`
+const ML=[[R`\([^\s()\[\]{}"';,\x60]+`,(t)=>'('+sp(LISPK.has(t.slice(1))?'k':'f',t.slice(1))]]
+const LISPK=S('def defn defn- defmacro defmulti defmethod defprotocol defrecord deftype let letfn fn if if-not do when when-not when-let if-let cond condp loop recur ns require import case try catch finally throw quote define define-syntax lambda set! begin defun defvar defparameter defconst setq setf progn let* letrec else and or not unless dolist dotimes doseq for dotimes -> ->> as-> some-> cond-> lambda')
+
+mk('c','C','c',{kw:CK,ty:CT,bi:'NULL true false stdin stdout stderr EOF errno',lc:SL,bc:BC,pre:CPRE,st:[DQ,R`'(?:\\.|[^'\\\n])*'`]})
+mk('cpp','C++','cpp',{num:NUM.replace('\\d[\\d_]*',"\\d[\\d_']*"),kw:CK+' class namespace template typename public private protected virtual override final new delete this throw try catch using operator friend explicit constexpr noexcept decltype mutable static_cast dynamic_cast reinterpret_cast const_cast concept requires co_await co_return co_yield export import module consteval constinit typeid',ty:CT+' string vector map unordered_map set array unique_ptr shared_ptr optional string_view char8_t char16_t char32_t',bi:'std nullptr true false cout cin cerr endl NULL',lc:SL,bc:BC,pre:CPRE,st:[R`R"[^(\s"]*\([\s\S]*?\)[^"\s]*"`,DQ,R`'(?:\\.|[^'\\\n])*'`]})
+mk('objc','Objective-C','m',{kw:CK+' self super id instancetype nil YES NO in out',ty:CT+' BOOL NSString NSInteger NSUInteger CGFloat',bi:'nil Nil YES NO NULL',lc:SL,bc:BC,pre:CPRE.concat([[R`@\w+`,'k']]),st:[R`@?"(?:\\.|[^"\\\n])*"?`,SQ]})
+mk('cs','C#','cs',{kw:'abstract as base break case catch checked class const continue default delegate do else enum event explicit extern finally fixed for foreach goto if implicit in interface internal is lock namespace new operator out override params private protected public readonly ref return sealed sizeof stackalloc static struct switch this throw try typeof unchecked unsafe using virtual volatile while async await var dynamic yield get set init record where when with nameof partial required file',ty:'bool byte char decimal double float int long object sbyte short string uint ulong ushort void nint nuint Task List Dictionary',bi:'true false null value',lc:SL,bc:BC,pre:[[R`^[ \t]*#\w+.*`,'m'],[R`\[[A-Z]\w*(?:\(.*?\))?\]`,'m']],st:[R`\$?@"(?:""|[^"])*"?`,R`\$?"""[\s\S]*?(?:"""|${EOF})`,R`\$?"(?:\\.|[^"\\\n])*"?`,R`'(?:\\.|[^'\\\n])*'`]})
+mk('java','Java','java',{kw:'abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try volatile while var record sealed permits non-sealed yield',ty:'boolean byte char double float int long short void String Object Integer Long Double Boolean List Map Set ArrayList HashMap',bi:'true false null',lc:SL,bc:BC,ex:[[R`@\w+`,'m']],st:[TQ('"""'),DQ,R`'(?:\\.|[^'\\\n])*'`]})
+mk('kotlin','Kotlin','kt',{kw:'as break class continue do else for fun if in interface is object package return super this throw try typealias typeof val var when while by catch constructor delegate dynamic field file finally get import init param property receiver set setparam where actual abstract annotation companion const crossinline data enum expect external final infix inline inner internal lateinit noinline open operator out override private protected public reified sealed suspend tailrec vararg value',ty:'Int Long Short Byte Double Float Boolean Char String Unit Any Nothing List Map Set Array',bi:'true false null it',lc:SL,bc:BC,ex:[[R`@\w+`,'m']],st:[TQ('"""'),DQ,R`'(?:\\.|[^'\\\n])*'`]})
+mk('scala','Scala','scala',{kw:'abstract case catch class def do else extends final finally for forSome if implicit import lazy match new object override package private protected return sealed super this throw trait try type val var while with yield given using enum then export extension end derives',bi:'true false null',lc:SL,bc:BC,ex:[[R`@\w+`,'m']],st:[TQ('"""'),R`[sf]?"(?:\\.|[^"\\\n])*"?`,R`'(?:\\.|[^'\\\n])'`]})
+mk('groovy','Groovy','groovy',{kw:'abstract as assert break case catch class const continue def default do else enum extends final finally for goto if implements import in instanceof interface new package private protected public return static super switch this throw throws trait try var while',bi:'true false null it',lc:SL.concat([R`^#!.*`]),bc:BC,ex:[[R`@\w+`,'m']],st:[TQ('"""'),TQ("'''"),DQ,SQ]})
+mk('swift','Swift','swift',{kw:'associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if in repeat return switch where while as catch is super self Self throw throws try async await some any actor nonisolated mutating override convenience required final lazy weak unowned get set willSet didSet',ty:'Int Double Float String Bool Character Array Dictionary Set Optional Void UInt Int64 UInt8 Data URL',bi:'true false nil',lc:SL,bc:BC,ex:[[R`[@#]\w+`,'m']],st:[TQ('"""'),DQ]})
+mk('go','Go','go',{kw:'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var',ty:'bool byte complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr any comparable',bi:'true false nil iota append cap clear close complex copy delete imag len make max min new panic print println real recover',lc:SL,bc:BC,st:[DQ,R`\x60[^\x60]*\x60?`,R`'(?:\\.|[^'\\\n])*'`]})
+mk('rust','Rust','rs',{kw:'as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while yield macro_rules union',ty:'i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize f32 f64 bool char str String Vec Option Result Box HashMap HashSet BTreeMap Rc Arc RefCell Cell',bi:'true false None Some Ok Err',lc:SL,bc:BC,pre:[[R`#!?\[[^\]\n]*\]`,'m']],st:[R`b?r#+"[\s\S]*?(?:"#+|${EOF})`,R`b?r"[^"]*"?`,R`b?"(?:\\[\s\S]|[^"\\])*"?`,R`b?'(?:\\.|[^\\'\n])'`],ex:[[R`'[A-Za-z_]\w*\b(?!')`,'m'],[R`\b[A-Za-z_]\w*!(?=\s*[(\[{])`,'f']]})
+mk('zig','Zig','zig',{kw:'addrspace align allowzero and anyframe anytype asm async await break callconv catch comptime const continue defer else enum errdefer error export extern fn for if inline linksection noalias noinline nosuspend opaque or orelse packed pub resume return struct suspend switch test threadlocal try union unreachable usingnamespace var volatile while',ty:'i8 u8 i16 u16 i32 u32 i64 u64 i128 u128 isize usize f16 f32 f64 f80 f128 bool void type anyerror anyopaque noreturn comptime_int comptime_float c_int c_uint c_long c_char',bi:'true false null undefined',lc:SL,st:[DQ,R`'(?:\\.|[^'\\\n])*'`,R`\\\\.*`],ex:[[R`@\w+`,'f']]})
+mk('d','D','d',{kw:'abstract alias align asm assert auto body break case cast catch class const continue debug default delegate delete deprecated do else enum export extern final finally for foreach foreach_reverse function goto if immutable import in inout interface invariant is lazy mixin module new nothrow out override package pragma private protected public pure ref return scope shared static struct super switch synchronized template this throw try typeid typeof union unittest version while with',ty:'bool byte ubyte short ushort int uint long ulong float double real char wchar dchar string void size_t',bi:'true false null',lc:SL,bc:BC.concat([[R`/\+`,R`\+/`]]),ex:[[R`@\w+`,'m']]})
+mk('js','JavaScript','js',{kw:JSK,bi:JSB,lc:SL.concat([R`^#!.*`]),bc:BC,st:[DQ,SQ,BT,JSRE],ex:[[R`#[A-Za-z_]\w*`,'v']]})
+mk('ts','TypeScript','ts',{kw:JSK+' abstract as asserts declare enum implements interface is keyof namespace private protected public readonly satisfies type infer unique override accessor out',ty:'string number boolean any unknown never object symbol bigint void',bi:JSB,lc:SL,bc:BC,st:[DQ,SQ,BT,JSRE],ex:[[R`@\w+`,'m'],[R`#[A-Za-z_]\w*`,'v']]})
+mk('python','Python','py',{kw:'and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case',bi:'True False None self cls __name__ __init__ print len range str int float bool list dict set tuple bytes object type open super isinstance enumerate zip map filter sorted reversed min max sum any all abs input iter next repr hasattr getattr setattr NotImplemented Ellipsis',lc:HS,st:[R`[rRbBuUfF]{0,2}"""[\s\S]*?(?:"""|${EOF})`,R`[rRbBuUfF]{0,2}'''[\s\S]*?(?:'''|${EOF})`,R`[rRbBuUfF]{0,2}"(?:\\.|[^"\\\n])*"?`,R`[rRbBuUfF]{0,2}'(?:\\.|[^'\\\n])*'?`],pre:[[R`^[ \t]*@[\w.]+`,'m']]})
+mk('ruby','Ruby','rb',{kw:'BEGIN END alias and begin break case class def defined? do else elsif end ensure for if in module next not or redo rescue retry return self super then undef unless until when while yield require require_relative include extend prepend attr_accessor attr_reader attr_writer private protected public lambda proc puts raise loop',bi:'true false nil __FILE__ __LINE__ __method__',lc:[R`(?<![\w$])#.*`],bc:[[R`^=begin`,R`^=end`]],st:[DQ,SQ,R`%[qQwWiI]?[({\[][^)}\]]*[)}\]]`],ex:[[R`(?<![:\w]):[A-Za-z_]\w*[?!]?`,'v'],[R`\b[a-z_]\w*:(?=\s)`,'v'],[R`@{1,2}\w+|\$\w+`,'v']],wd:R`[A-Za-z_]\w*[?!]?`})
+mk('crystal','Crystal','cr',Object.assign({},LANGS.ruby,{kw:LANGS.ruby.kw+' struct lib fun macro abstract annotation enum of out typeof uninitialized getter setter property'}))
+mk('php','PHP','php',{kw:'abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global goto if implements include include_once instanceof insteadof interface isset list match namespace new or print private protected public readonly require require_once return static switch throw trait try unset use var while xor yield enum',bi:'true false null TRUE FALSE NULL self parent',lc:[R`//.*`,R`#(?!\[).*`],bc:BC,pre:[[R`<\?(?:php|=)?|\?>`,'m']],ex:[[R`\$\w+`,'v'],[R`#\[[^\]\n]*\]`,'m']],st:[DQM,R`'(?:\\[\s\S]|[^'\\])*'?`]})
+mk('perl','Perl','pl',{kw:'my our local sub if elsif else unless while until for foreach do last next redo return use no package require print printf say die warn eq ne lt gt le ge cmp and or not qw q qq x BEGIN END defined ref scalar shift push pop keys values exists delete open close',lc:[R`(?<![$\w])#.*`],bc:[[R`^=\w+`,R`^=cut`]],ex:[[R`[$@%]\{?\^?\w[\w:]*\}?|\$[_&!@0-9]`,'v']],st:[DQ,SQ,R`\bq[qwr]?\s*[({\[\/][^)}\]\/]*[)}\]\/]`]})
+mk('lua','Lua','lua',{kw:'and break do else elseif end for function goto if in local not or repeat return then until while',bi:'true false nil self _G _ENV print pairs ipairs require type tostring tonumber setmetatable getmetatable pcall error assert table string math io os coroutine',lc:[R`--(?!\[=*\[).*`],bc:[[R`--\[=*\[`,R`\]=*\]`]],st:[DQ,SQ,R`\[=*\[[\s\S]*?(?:\]=*\]|${EOF})`]})
+const SHK='if then else elif fi case esac for select while until do done in function time coproc return exit break continue local export readonly declare typeset unset shift source alias'
+const SHB='echo printf read cd pwd test true false eval exec set trap wait kill sudo cat grep sed awk find xargs sort uniq head tail cut tr mkdir rm cp mv ln chmod chown curl wget git make tar ssh'
+const HEREDOC=R`<<-?[ \t]*['"]?(?:EOF|EOT|END|HEREDOC|SQL|EOS|MSG|TXT|JSON|HTML)['"]?[^\n]*\n[\s\S]*?(?:^[ \t]*(?:EOF|EOT|END|HEREDOC|SQL|EOS|MSG|TXT|JSON|HTML)$|${EOF})`
+const SHS=t=>t.split(/(\$(?:\{[^}\n]*\}|\(\(?|[A-Za-z_]\w*|[@*#?$!0-9-]))/).map((x,i)=>!x?'':i&1?sp('v',x):sp('s',x)).join('')
+const SHV=[R`\$(?:\{[^}\n]*\}|\(\(?|[A-Za-z_]\w*|[@*#?$!0-9-])`,'v']
+mk('sh','Shell','sh',{kw:SHK,bi:SHB,pre:[[HEREDOC,'s'],[DQM,SHS]],lc:[R`(?<![\w$#{\\])#.*`],st:[R`\$?'[^']*'?`],ex:[SHV,[R`(?<=\s)--?[A-Za-z][\w-]*`,'a'],[R`(?<=^[ \t]*|[|;&]\s*)[A-Za-z_][\w.-]*(?=\s|$)`,'W']],wd:R`[A-Za-z_][\w-]*`,fn:0,cap:0})
+mk('fish','Fish','fish',{kw:'function end if else switch case for in while begin and or not set return break continue status test command builtin emit',bi:SHB+' argv set_color string math contains',lc:[R`(?<![\w$])#.*`],st:[DQ,SQ],ex:[[R`\$\w+`,'v'],[R`(?<=\s)--?[A-Za-z][\w-]*`,'a'],[R`(?<=^[ \t]*|[|;&(]\s*)[A-Za-z_][\w.-]*`,'W']],wd:R`[A-Za-z_][\w-]*`,fn:0,cap:0})
+mk('ps1','PowerShell','ps1',{ci:1,kw:'begin break catch class continue data define do dynamicparam else elseif end exit filter finally for foreach from function if in param process return switch throw trap try until using var while',bi:'$true $false $null',lc:HS,bc:[['<#','#>']],ex:[[R`\$[\w:]+`,'v'],[R`\B-[A-Za-z]+\b`,'a'],[R`\b[A-Z][a-z]+-[A-Z]\w+`,'f'],[R`\[[\w.]+\]`,'t']],st:[DQM,R`'(?:''|[^'])*'?`]})
+mk('bat','Batch','bat',{ci:1,kw:'echo set if else goto call exit for in do not exist defined errorlevel off on setlocal endlocal enabledelayedexpansion pause shift start cd copy del move mkdir',lc:[R`(?:^|&)[ \t]*@?(?:rem\b|::).*`],ex:[[R`%~?\w+%?|![\w]+!`,'v'],[R`^:\w+`,'f'],[R`@`,'m']],st:[DQ],num:NO,fn:0,cap:0})
+mk('sql','SQL','sql',{ci:1,kw:'select from where and or not in is null like between as join inner left right full outer cross on using group by order having limit offset union all distinct insert into values update set delete create alter drop table view index unique primary key foreign references constraint default check if exists replace case when then else end begin commit rollback transaction with recursive returning grant revoke database schema trigger function procedure returns language declare asc desc cascade top fetch next rows only over partition window filter lateral natural exists any some',ty:'int integer bigint smallint tinyint varchar char text date time timestamp timestamptz interval boolean bool float real double precision numeric decimal serial bigserial blob bytea json jsonb uuid',bi:'true false null count sum avg min max coalesce now cast',lc:[R`--.*`],bc:BC,st:[R`'(?:''|[^'])*'?`,R`"[^"\n]*"?`,R`\x60[^\x60\n]*\x60?`],ex:[[R`[:@$]\w+`,'v']],cap:0})
+mk('html','HTML','html',{f:s=>hl(s,'_markup')})
+mk('xml','XML','xml',{f:s=>hl(s,'_xml')})
+const TAGR=t=>{let o='';t.replace(/^(<\/?)([^\s\/>]*)|("[^"]*"?|'[^']*'?)|(=[ \t]*)([^\s"'=>`]+)|([^\s="'\/>]+)|([\s\S])/g,(m,a,b,q,eq,uv,w,x)=>{o+=a!=null?E(a)+sp('g',b):q?sp('s',q):eq?E(eq)+sp('s',uv):w?sp('a',w):E(x)});return o}
+const MKP=[[R`<!--[\s\S]*?(?:-->|${EOF})`,'c'],[R`<!\[CDATA\[[\s\S]*?(?:\]\]>|${EOF})`,'s'],[R`<[!?][^>]*>?`,'m']]
+const TAG=R`<\/?[A-Za-z][^\s\/>]*(?:[^>"']|"[^"]*"|'[^']*')*>?`
+mk('_markup','',0,{pre:MKP.concat([[R`(?<=<script\b(?:[^>"']|"[^"]*"|'[^']*')*>)[\s\S]+?(?=<\/script>|${EOF})`,t=>hl(t,'js')],[R`(?<=<style\b[^>]*>)[\s\S]+?(?=<\/style>|${EOF})`,t=>hl(t,'css')],[TAG,TAGR],[R`&#?\w+;`,'v']]),st:[],num:NO,wd:NO})
+mk('_xml','',0,{pre:MKP.concat([[TAG,TAGR],[R`&#?\w+;`,'v']]),st:[],num:NO,wd:NO})
+mk('svg','SVG','svg',{f:s=>hl(s,'_xml')})
+mk('vue','Vue','vue',{f:s=>hl(s,'_markup')})
+const CSSX=[[R`(?<=[:\s,(])#[\dA-Fa-f]{3,8}\b`,'n'],[R`@[\w-]+`,'k'],[R`!important`,'k'],[R`--?[A-Za-z_][\w-]*(?=\s*:[^{};,]*(?:[;}]|$))|[A-Za-z][\w-]*(?=\s*:[^{};,]*(?:[;}]|$))`,'a'],[R`[.#][A-Za-z_-][\w-]*(?=[^;}]*\{)`,'f'],[R`::?[A-Za-z-]+(?=[^;}]*\{)`,'m'],[R`-?(?:\d+\.?\d*|\.\d+)(?:%|[A-Za-z]+)?`,'n']]
+mk('css','CSS','css',{bc:BC,ex:CSSX,num:NO,wd:R`[A-Za-z_-][\w-]*`,bi:'inherit initial unset revert none auto block inline flex grid absolute relative fixed sticky solid transparent currentColor',cap:0})
+mk('scss','SCSS','scss',{lc:SL,bc:BC,ex:[[R`\$[\w-]+`,'v'],[R`&`,'k']].concat(CSSX),num:NO,wd:R`[A-Za-z_-][\w-]*`,bi:LANGS.css.bi+' if else each for from through in',cap:0})
+mk('less','Less','less',Object.assign({},LANGS.scss,{ex:[[R`@[\w-]+(?=\s*:)`,'v'],[R`&`,'k']].concat(CSSX)}))
+mk('json','JSON','json',{pre:[[R`"(?:\\.|[^"\\\n])*"(?=\s*:)`,'a']],lc:SL,bc:BC,st:[DQ],bi:'true false null',num:R`-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b`,wd:R`[A-Za-z_]\w*`,fn:0,cap:0})
+mk('yaml','YAML','yaml',{f:s=>yamlF(s)})
+mk('_yaml','',0,{pre:[[R`^(?:---|\.\.\.)\s*$`,'m'],[R`(?<=^[ \t]*(?:- +)*)[^\s#:'"\[{,-][^:#\n]*?(?=:(?:\s|$))`,'a'],[R`^[ \t]*(?:- +)*"[^"\n]*"(?=:(?:\s|$))`,'a']],lc:[R`(?<!\S)#.*`],st:[DQ,R`'(?:''|[^'\n])*'?`],ex:[[R`[&*][\w-]+`,'v'],[R`!!?\w+`,'m'],[R`(?<=:\s+|-\s+)[|>][-+]?\d*$`,'m']],ci:1,bi:'true false null yes no on off ~',num:R`(?<=[\s:\[,-])[-+]?(?:\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?|0x[\da-fA-F]+|\.inf|\.nan)(?=\s*(?:$|[,\]#]))`,wd:R`[A-Za-z_~][\w-]*`,fn:0,cap:0})
+function yamlF(s){
+  const L=s.split('\n'),o=[];let buf=[],i=0
+  const flush=()=>{if(buf.length){o.push(hl(buf.join('\n'),'_yaml'));buf=[]}}
+  while(i<L.length){
+    const l=L[i++];buf.push(l)
+    if(/(?:^|:|-)\s*[|>][-+]?\d*\s*(?:#.*)?$/.test(l)&&!/^\s*#/.test(l)){
+      const ind=l.match(/^\s*/)[0].length,blk=[]
+      while(i<L.length&&(!L[i].trim()||L[i].match(/^\s*/)[0].length>ind))blk.push(L[i++])
+      let back=0;while(blk.length&&!blk[blk.length-1].trim()){blk.pop();back++}
+      i-=back
+      if(blk.length){flush();o.push(sp('s',blk.join('\n')))}
+    }
+  }
+  flush();return o.join('\n')
+}
+mk('toml','TOML','toml',{pre:[[R`^[ \t]*\[\[?[^\]\n]*\]\]?`,'t'],[R`^[ \t]*[\w.\-"']+(?:[ \t]+[\w.\-"']+)*(?=[ \t]*=)`,'a']],lc:[R`#.*`],st:[TQ('"""'),TQ("'''"),DQ,R`'[^'\n]*'?`],ex:[[R`\b\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:\d\d)?)?`,'n']],bi:'true false inf nan',fn:0,cap:0})
+mk('ini','INI','ini',{pre:[[R`^[ \t]*\[[^\]\n]*\]`,'t'],[R`^[ \t]*[^=:\n;#\[ \t][^=:\n]{0,100}?(?=[ \t]*[=:])`,'a']],lc:[R`^[ \t]*[;#].*`],st:[DQ,SQ],bi:'true false yes no on off',fn:0,cap:0,ci:1})
+mk('conf','Config','conf',{lc:[R`(?<!\S)#.*`],st:[DQ,SQ],ex:[[R`\$\{?\w+\}?`,'v'],[R`^[ \t]*[A-Za-z_][\w.-]*`,'W'],[R`[{};]`,'m']],bi:'on off true false yes no',fn:0,cap:0,wd:R`[A-Za-z_][\w-]*`})
+mk('env','.env','env',{pre:[[R`^[ \t]*(?:export[ \t]+)?[A-Za-z_]\w*(?==)`,'a']],lc:[R`^[ \t]*#.*`,R`(?<=\s)#.*`],st:[DQ,SQ],ex:[SHV],fn:0,cap:0,wd:NO})
+mk('md','Markdown','md',{f:s=>hl(s,'_md')})
+const FENCE=(t)=>{const a=t.indexOf('\n');if(a<0)return sp('m',t);const head=t.slice(0,a),end=/\n[ \t]*(?:```|~~~)[ \t]*$/.exec(t),b=end?end.index:t.length
+  const info=head.replace(/^\s*(?:```|~~~)\s*/,'').split(/[\s{,]/)[0].toLowerCase(),body=t.slice(a+1,b),id=ALIAS[info]||(LANGS[info]&&info)||(body.length>20?detect(body):'text')
+  return sp('m',head)+'\n'+hl(body,id)+(end?sp('m',t.slice(b)):'')}
+mk('_md','',0,{pre:[[R`^[ \t]*\x60\x60\x60[^\n]*\n[\s\S]*?(?:\n[ \t]*\x60\x60\x60[ \t]*$|${EOF})|^[ \t]*~~~[^\n]*\n[\s\S]*?(?:\n[ \t]*~~~[ \t]*$|${EOF})`,FENCE],[R`^#{1,6}[ \t].*|^.+\n(?:=+|-+)[ \t]*$`,'h'],[R`^[ \t]*>.*`,'c'],[R`^[ \t]*(?:[-*_][ \t]*){3,}$`,'m'],[R`^[ \t]*(?:[-*+]|\d+[.)])(?=[ \t])(?:[ \t]+\[[ xX]\])?`,'k'],[R`\x60\x60[^\n]+?\x60\x60|\x60[^\x60\n]+\x60`,'s'],[R`\*\*[^*\n]+\*\*|__[^_\n]+__`,'b'],[R`(?<![\w*])\*[^*\s][^*\n]*\*(?!\w)|(?<![\w_])_[^_\s][^_\n]*_(?![\w])|~~[^~\n]+~~`,'e'],[R`!?\[[^\]\n]*\]\([^)\n]*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|^\[[^\]\n]+\]:.*|<https?:[^>\s]+>|https?:\/\/[^\s)<>]+`,'u'],[R`<\/?[A-Za-z][^>\n]*>`,'g'],[R`^\|.*\|[ \t]*$`,t=>t.replace(/[^|]+|\|/g,x=>x=='|'?sp('m','|'):/^[\s:-]+$/.test(x)?sp('m',x):E(x))]],st:[],num:NO,wd:NO})
+mk('diff','Diff','diff',{pre:[[R`^(?:\+\+\+|---)[ \t].*|^diff .*|^index .*|^(?:new|deleted) file.*|^similarity.*|^rename .*`,'k'],[R`^@@.*`,'m'],[R`^[+>].*`,'i'],[R`^[-<].*`,'d']],st:[],num:NO,wd:NO})
+mk('log','Log','log',{pre:[[R`\b\d{4}-\d\d-\d\d(?:[T ][\d:.,]+(?:Z|[+-]\d\d:?\d\d)?)?|\b\d\d:\d\d:\d\d(?:[.,]\d+)?`,'n'],[R`\b(?:ERROR|ERR|FATAL|CRIT(?:ICAL)?|PANIC|FAIL(?:ED|URE)?|Exception|Traceback)\b.*`,'g'],[R`\b(?:WARN(?:ING)?)\b`,'t'],[R`\b(?:INFO|NOTICE)\b`,'f'],[R`\b(?:DEBUG|TRACE|VERBOSE)\b`,'m'],[R`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b|https?:\/\/\S+`,'v']],st:[DQ],num:NO,wd:NO})
+mk('docker','Dockerfile','Dockerfile',{fl:'i',pre:[[R`^[ \t]*(?:FROM|RUN|CMD|LABEL|MAINTAINER|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)\b`,'k'],[R`\bAS\b`,'k']],lc:[R`^[ \t]*#.*`],st:[DQM,SQ],ex:[SHV,[R`(?<=\s)--?[A-Za-z][\w-]*`,'a']],fn:0,cap:0,wd:R`[A-Za-z_][\w-]*`})
+mk('make','Makefile','mk',{pre:[[R`^[ \t]*(?:ifeq|ifneq|ifdef|ifndef|else|endif|include|-include|define|endef|export|override|vpath)\b`,'k'],[R`^[\w.%\/$(){} -]+?(?=:(?!=))`,'f'],[R`^[ \t]*[\w.-]+[ \t]*(?=[:+?!]?=)`,'a']],lc:[R`(?<!\\)#.*`],st:[],ex:[[R`\$[({][^)}\n]*[)}]|\$[@<^*?%+|]`,'v']],num:NO,wd:NO})
+mk('cmake','CMake','cmake',{ci:1,kw:'if else elseif endif foreach endforeach while endwhile function endfunction macro endmacro return set unset option include project message',lc:[R`#(?!\[\[).*`],bc:[[R`#\[\[`,R`\]\]`]],st:[DQ],ex:[[R`\$\{[^}\n]*\}`,'v'],[R`\b[A-Z][A-Z_\d]{2,}\b`,'a']],cap:0})
+mk('haskell','Haskell','hs',{kw:'case class data default deriving do else foreign if import in infix infixl infixr instance let module newtype of then type where qualified as hiding forall mdo family pattern',bi:'True False Nothing Just Left Right otherwise',lc:[R`--(?![!#$%&*+./<=>?@\\^|~]).*`],bc:[[R`\{-`,R`-\}`]],st:[DQ,R`'(?:\\.|[^\\'\n])'`],pre:[[R`\{-#[\s\S]*?#-\}`,'m']],wd:R`[A-Za-z_][\w']*`,fn:0})
+mk('elm','Elm','elm',Object.assign({},LANGS.haskell,{kw:LANGS.haskell.kw+' exposing port alias'}))
+mk('purescript','PureScript','purs',LANGS.haskell)
+mk('ocaml','OCaml','ml',{kw:'and as assert begin class constraint do done downto else end exception external for fun function functor if in include inherit initializer lazy let match method module mutable new nonrec object of open or private rec sig struct then to try type val virtual when while with',bi:'true false not ref raise failwith',bc:[[R`\(\*`,R`\*\)`]],st:[DQ,R`'(?:\\.|[^\\'\n])'`],wd:R`[A-Za-z_][\w']*`,fn:0})
+mk('fsharp','F#','fs',{kw:'abstract and as assert base begin class default delegate do done downcast downto elif else end exception extern for fun function global if in inherit inline interface internal lazy let match member module mutable namespace new null of open or override private public rec return static struct then to type upcast use val void when while with yield async task',bi:'true false not printfn printf failwith Some None Ok Error',lc:SL,bc:[[R`\(\*`,R`\*\)`]],st:[TQ('"""'),DQ,R`'(?:\\.|[^\\'\n])'`],ex:[[R`\[<[^>\n]*>\]`,'m']],wd:R`[A-Za-z_][\w']*`,fn:0})
+mk('elixir','Elixir','ex',{kw:'def defp defmodule defmacro defmacrop defstruct defprotocol defimpl defdelegate defguard defexception do end fn when case cond if else unless try rescue catch after receive with import alias require use quote unquote raise and or not in',bi:'true false nil __MODULE__',lc:HS,st:[TQ('"""'),DQ,SQ,R`~[a-zA-Z](?:\([^)]*\)|\[[^\]]*\]|\{[^}]*\}|"[^"]*"|\/[^\/]*\/|\|[^|]*\|)[a-zA-Z]*`],ex:[[R`(?<![:\w]):[A-Za-z_]\w*[?!]?`,'v'],[R`\b[a-z_]\w*:(?=\s)`,'v'],[R`@\w+`,'m']],wd:R`[A-Za-z_]\w*[?!]?`})
+mk('erlang','Erlang','erl',{kw:'after and andalso band begin bnot bor bsl bsr bxor case catch cond div end fun if let not of or orelse receive rem try when xor',bi:'true false ok error undefined self',lc:[R`%.*`],st:[DQ,R`\$\\?.`],ex:[[R`^-\w+`,'m'],[R`\?\w+`,'m']],cap:'v'})
+mk('gleam','Gleam','gleam',{kw:'as assert case const external fn if import let opaque panic pub todo type use echo',bi:'True False Nil Ok Error',lc:SL,st:[DQ],ex:[[R`@\w+`,'m']]})
+mk('clojure','Clojure','clj',{pre:ML,lc:[R`;.*`],st:[DQ,R`#"(?:\\.|[^"\\])*"`],ex:[[R`:[^\s()\[\]{}"';,\x60]+`,'v'],[R`\\(?:newline|space|tab|\S)`,'s'],[R`#?['\x60~@^]`,'m']],num:R`-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[MN]?\b`,wd:R`[^\s()\[\]{}"';,\x60\d][^\s()\[\]{}"';,\x60]*`,bi:'nil true false',fn:0,cap:0})
+mk('lisp','Lisp','lisp',Object.assign({},LANGS.clojure,{bc:[[R`#\|`,R`\|#`]],bi:'nil t #t #f true false'}))
+mk('scheme','Scheme','scm',LANGS.lisp)
+mk('racket','Racket','rkt',LANGS.lisp)
+mk('r','R','r',{kw:'if else repeat while function for in next break return switch library require',bi:'TRUE FALSE NULL NA NA_integer_ NA_real_ NA_character_ Inf NaN T F',lc:HS,st:[DQ,SQ,R`\x60[^\x60\n]*\x60`],ex:[[R`<<?-|->>?|%[^%\n]*%|\|>`,'k']],fn:1})
+mk('julia','Julia','jl',{kw:'abstract baremodule begin break catch const continue do else elseif end export finally for function global if import let local macro module mutable primitive quote return struct try type using where while in isa',bi:'true false nothing missing Inf NaN',lc:[R`#(?!=).*`],bc:[['#=','=#']],st:[TQ('"""'),R`\w*"(?:\\.|[^"\\\n])*"?`,R`'(?:\\.|[^\\'\n])'`],ex:[[R`@\w+`,'m'],[R`(?<![:\w]):[A-Za-z_]\w*`,'v']],wd:R`[A-Za-z_][\w!]*`})
+mk('dart','Dart','dart',{kw:'abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends extension external factory final finally for get hide if implements import in interface is late library mixin new on operator part required rethrow return sealed set show static super switch sync this throw try typedef var void when while with yield',ty:'int double num bool String List Map Set Future Stream Object Iterable',bi:'true false null',lc:SL,bc:BC,st:[TQ('"""'),TQ("'''"),R`r?"(?:\\.|[^"\\\n])*"?`,R`r?'(?:\\.|[^'\\\n])*'?`],ex:[[R`@\w+`,'m']]})
+mk('nim','Nim','nim',{kw:'addr and as asm bind block break case cast concept const continue converter defer discard distinct div do elif else end enum except export finally for from func if import in include interface is isnot iterator let macro method mixin mod nil not notin object of or out proc ptr raise ref return shl shr static template try tuple type using var when while xor yield',ty:'int int8 int16 int32 int64 uint uint8 uint16 uint32 uint64 float float32 float64 bool char string seq array openArray void auto',bi:'true false nil echo result',lc:[R`#(?!\[).*`],bc:[[R`#\[`,R`\]#`]],st:[TQ('"""'),R`[rR]?"(?:\\.|[^"\\\n])*"?`,R`'(?:\\.|[^\\'\n])'`],ex:[[R`\{\.[\s\S]*?\.\}`,'m']]})
+mk('odin','Odin','odin',{kw:'asm auto_cast bit_set break case cast context continue defer distinct do dynamic else enum fallthrough for foreign if import in map not_in or_else or_return or_break or_continue package proc return struct switch transmute typeid union using when where',ty:'int i8 i16 i32 i64 i128 uint u8 u16 u32 u64 u128 uintptr f16 f32 f64 bool b8 b32 string cstring rune rawptr any byte',bi:'true false nil',lc:SL,bc:BC,st:[DQ,R`\x60[^\x60]*\x60?`,R`'(?:\\.|[^'\\\n])*'`],ex:[[R`#\w+|@\(?\w+`,'m']]})
+mk('v','V','v',{kw:'as asm assert atomic break const continue defer else enum fn for go goto if import in interface is isreftype lock match module mut none or pub return rlock select shared sizeof spawn static struct type typeof union unsafe volatile',ty:'bool string i8 i16 int i64 i128 u8 u16 u32 u64 u128 f32 f64 rune voidptr',bi:'true false none',lc:SL,bc:BC,st:[DQ,SQ,R`\x60[^\x60\n]*\x60`]})
+mk('vb','Visual Basic','vb',{ci:1,kw:'addhandler addressof alias and andalso as boolean byref byte byval call case catch cbool cbyte cchar cdate cdbl cdec char cint class clng cobj const continue csbyte cshort csng cstr ctype cuint culng cushort date decimal declare default delegate dim directcast do double each else elseif end endif enum erase error event exit false finally for friend function get gettype global gosub goto handles if implements imports in inherits integer interface is isnot let lib like long loop me mod module mustinherit mustoverride mybase myclass namespace narrowing new next not nothing notinheritable notoverridable object of on operator option optional or orelse overloads overridable overrides paramarray partial private property protected public raiseevent readonly redim rem removehandler resume return sbyte select set shadows shared short single static step stop string structure sub synclock then throw to true try trycast typeof uinteger ulong ushort using variant wend when while widening with withevents writeonly xor',lc:[R`'.*`,R`\bREM\b.*`],st:[R`"(?:""|[^"\n])*"?`],cap:0})
+mk('asm','Assembly','asm',{ci:1,lc:[R`;.*`,R`//.*`,R`(?<!\S)#(?![\d-]|0x).*`],bc:BC,pre:[[R`^[ \t]*[\w.$@]+:`,'f'],[R`^[ \t]*\.[\w.]+`,'t'],[R`(?<=^[ \t]*)[A-Za-z][\w.]*`,'k']],st:[DQ,SQ],ex:[[R`%?\b(?:[re]?[abcd]x|[re]?[sd]il?|[re]?[sb]pl?|r\d+[dwb]?|[xwqdsbhv]\d+|[abcd][lh]|[xyz]mm\d+|sp|lr|pc|fp|zero|ra|gp|tp|[ast]\d+)\b`,'v'],[R`[#$]-?(?:0x[\da-fA-F]+|\d+)\b`,'n']],cap:0,fn:0})
+mk('latex','LaTeX','tex',{lc:[R`(?<!\\)%.*`],pre:[[R`\\(?:begin|end)\{[^}\n]*\}`,'k'],[R`\\[A-Za-z@]+\*?|\\.`,'k'],[R`\$\$[\s\S]*?(?:\$\$|${EOF})|\$(?:\\.|[^$\\])*\$`,'s'],[R`[{}\[\]&]`,'m']],st:[],num:NO,wd:NO})
+mk('typst','Typst','typ',{lc:SL,bc:BC,pre:[[R`^[ \t]*=+[ \t].*`,'h'],[R`#[A-Za-z_][\w.-]*`,'k'],[R`\$(?:\\.|[^$\\])*\$`,'s'],[R`(?<![\w*])\*[^*\n]+\*(?![\w*])`,'b'],[R`(?<!\w)_[^_\n]+_(?!\w)`,'e'],[R`<[\w:.-]+>|@[\w:.-]+`,'v'],[R`^[ \t]*[-+/](?=\s)`,'k'],[R`\x60[^\x60]*\x60`,'s']],st:[DQ],num:NO,wd:NO})
+mk('nix','Nix','nix',{kw:'let in with inherit rec if then else assert import or',bi:'true false null builtins',lc:HS,bc:BC,st:[DQ,R`''[\s\S]*?(?:''|${EOF})`,R`<[\w./-]+>`,R`\.{0,2}\/[\w./-]+`],ex:[[R`[\w.-]+(?=\s*=[^=])`,'a']],wd:R`[A-Za-z_][\w'-]*`})
+mk('graphql','GraphQL','graphql',{kw:'query mutation subscription fragment on type input enum interface union scalar schema extend implements directive repeatable',bi:'true false null',lc:HS,st:[TQ('"""'),DQ],ex:[[R`\$\w+`,'v'],[R`@\w+`,'m']],fn:0})
+mk('proto','Protobuf','proto',{kw:'syntax edition package import option message enum service rpc returns repeated optional required oneof map reserved extend stream public weak to max',ty:'double float int32 int64 uint32 uint64 sint32 sint64 fixed32 fixed64 sfixed32 sfixed64 bool string bytes',bi:'true false',lc:SL,bc:BC})
+mk('hcl','HCL','tf',{kw:'resource variable provider module output data locals terraform for in if dynamic content',bi:'true false null',lc:[R`#.*`,R`//.*`],bc:BC,st:[DQ,R`<<-?[A-Z]+\n[\s\S]*?(?:^[ \t]*[A-Z]+$|${EOF})`],ex:[[R`^[ \t]*[\w-]+(?=\s*=)`,'a']],cap:0})
+mk('vim','Vim script','vim',{kw:'let set if else elseif endif for endfor while endwhile function endfunction function! endfun fun return call execute normal autocmd augroup nnoremap noremap inoremap vnoremap xnoremap tnoremap cnoremap map nmap imap vmap command syntax highlight hi echo silent unlet try catch finally endtry source runtime',lc:[R`^[ \t]*".*`],st:[SQ,DQ],ex:[[R`[gslvabwt]:\w+|&\w+|<[A-Za-z-]+>`,'v']],cap:0})
+mk('matlab','MATLAB','m',{kw:'break case catch classdef continue else elseif end for function global if otherwise parfor persistent return spmd switch try while properties methods events',bi:'true false pi eps Inf NaN disp fprintf zeros ones size length numel',lc:[R`%(?!\{).*`],bc:[[R`%\{`,R`%\}`]],st:[DQ,R`(?<![\w)\].'])'[^'\n]*'`]})
+mk('fortran','Fortran','f90',{ci:1,kw:'program end subroutine function module use implicit none integer real double precision complex logical character parameter dimension allocatable intent in out inout if then else elseif endif do enddo while select case default call return contains type interface print write read stop exit cycle allocate deallocate result recursive pure elemental only public private save data format',bi:'.true. .false.',lc:[R`!.*`],st:[DQ,SQ],cap:0})
+mk('pascal','Pascal','pas',{ci:1,kw:'and array as asm begin case class const constructor destructor div do downto else end except exports file finalization finally for function goto if implementation in inherited initialization inline interface is label library mod nil not object of or out packed procedure program property raise record repeat resourcestring set shl shr string then threadvar to try type unit until uses var while with xor',ty:'integer real boolean char byte word longint cardinal double single extended',bi:'true false nil writeln write readln',lc:SL,bc:[[R`\{`,R`\}`],[R`\(\*`,R`\*\)`]],st:[R`'(?:''|[^'\n])*'?`],cap:0})
+mk('ada','Ada','adb',{ci:1,kw:'abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor',bi:'true false',lc:[R`--.*`],st:[DQ,R`'.'`],cap:0})
+mk('glsl','GLSL','glsl',{kw:CK+' uniform varying attribute in out inout layout precision highp mediump lowp discard centroid flat smooth invariant buffer shared',ty:'void bool int uint float double vec2 vec3 vec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 dvec2 dvec3 dvec4 mat2 mat3 mat4 mat2x2 mat3x3 mat4x4 sampler2D sampler3D samplerCube sampler2DShadow image2D',bi:'gl_Position gl_FragColor gl_FragCoord gl_VertexID gl_InstanceID gl_PointSize true false',lc:SL,bc:BC,pre:CPRE})
+mk('wgsl','WGSL','wgsl',{kw:'fn let var const struct return if else loop for while break continue switch case default discard override alias enable',ty:'bool i32 u32 f32 f16 vec2 vec3 vec4 vec2f vec3f vec4f mat2x2 mat3x3 mat4x4 array atomic sampler texture_2d ptr',bi:'true false',lc:SL,bc:BC,ex:[[R`@\w+`,'m']]})
+mk('sol','Solidity','sol',{kw:'pragma solidity contract interface library abstract function modifier event struct enum mapping public private internal external view pure payable returns return if else for while do break continue emit require revert assert memory storage calldata constructor using is new delete import override virtual immutable constant unchecked try catch error receive fallback',ty:'address bool string bytes byte uint int uint256 int256 uint128 uint64 uint32 uint8 bytes32 bytes4',bi:'true false msg block tx this super wei gwei ether',lc:SL,bc:BC})
+mk('verilog','Verilog','v',{kw:'module endmodule input output inout wire reg logic always always_ff always_comb always_latch assign begin end if else case casez casex endcase default posedge negedge or and not parameter localparam integer initial for generate endgenerate genvar function endfunction task endtask typedef enum struct packed interface endinterface',lc:SL,bc:BC,num:R`\d*'[sS]?[bBhHdDoO][\da-fA-FxXzZ_?]+|\b\d[\d_]*(?:\.\d+)?\b`,ex:[[R`\x60\w+`,'m'],[R`\$\w+`,'f']],cap:0})
+mk('vhdl','VHDL','vhd',{ci:1,kw:'library use entity is port in out inout buffer end architecture of begin signal process if then else elsif case when others generic map component constant variable type subtype array record function procedure return loop for while downto to and or not xor nand nor xnor all wait until after report severity assert',ty:'std_logic std_logic_vector std_ulogic integer boolean natural positive unsigned signed bit bit_vector real time string',bi:'true false',lc:[R`--.*`],st:[DQ,R`'.'`],cap:0})
+mk('awk','AWK','awk',{kw:'BEGIN END BEGINFILE ENDFILE if else while for in do break continue next nextfile exit function return delete getline print printf',bi:'NR NF FS OFS RS ORS FILENAME FNR length substr index split sub gsub match sprintf tolower toupper',lc:HS,st:[DQ,R`(?<=[(,~!]\s*|^\s*)\/(?:\\.|[^\/\\\n])+\/`],ex:[[R`\$\w+`,'v']]})
+mk('tcl','Tcl','tcl',{kw:'proc set if elseif else then for foreach while return expr puts global upvar uplevel namespace switch break continue catch incr list lindex llength lappend string dict array source package eval',lc:[R`(?<=^[ \t]*|;[ \t]*)#.*`],st:[DQ],ex:[[R`\$\{?[\w:]+\}?`,'v']],cap:0})
+mk('prolog','Prolog','pro',{kw:'is mod rem not',bi:'true fail',lc:[R`%.*`],bc:BC,st:[DQ,R`'(?:\\.|[^'\\\n])*'`],ex:[[R`:-|-->|\?-`,'k']],cap:'v',fn:1})
+mk('coffee','CoffeeScript','coffee',{kw:'and break by catch class continue delete do else extends finally for if in instanceof is isnt loop new not of off on or return super switch then this throw try typeof unless until when while yes no await yield import export from default',bi:'true false null undefined',lc:[R`#(?!##).*`],bc:[[R`###`,R`###`]],st:[TQ('"""'),TQ("'''"),DQ,SQ],ex:[[R`@\w*`,'v']]})
+mk('code','Code','txt',{kw:'if else elif for foreach while do return function func fn def class struct enum interface import from export package module use using const let var val mut pub public private protected static void int float double bool char string true false null nil None self this new try catch except finally throw raise switch case match break continue',bi:'true false null nil None',lc:[R`//.*`,R`(?<![\w$&#])#(?![!\[{]).*`,R`(?<!\S)--\s.*`],bc:BC,st:[DQ,SQ,BT]})
+const CSVC=['f','s','n','k','t','v','g','a']
+const csvF=d=>s=>s.split('\n').map(l=>{let k=0,o='';l.replace(d==','?/("(?:""|[^"])*"?|[^,]*)(,?)/g:/([^\t]*)(\t?)/g,(m,c,sep)=>{if(m){o+=c?sp(CSVC[k%8],c):'';o+=E(sep);k++}});return o}).join('\n')
+mk('csv','CSV','csv',{f:csvF(',')})
+mk('tsv','TSV','tsv',{f:csvF('\t')})
+mk('http','HTTP','http',{pre:[[R`^(?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS|CONNECT|TRACE)\b|^HTTP\/[\d.]+`,'k'],[R`(?<=^HTTP\/[\d.]+ )\d{3}.*`,'n'],[R`(?<=^[A-Z]+ )\S+`,'u'],[R`^[\w-]+(?=:)`,'a'],[R`(?<=^[\w-]+:).*`,'s']],st:[],num:NO,wd:NO})
+mk('text','Plain text','txt',{plain:1})
+const ALIAS={svelte:'html',astro:'html',mts:'ts',cts:'ts',pyi:'python',pyw:'python',mojo:'python',starlark:'python',bzl:'python',cuda:'cpp',cu:'cpp',metal:'cpp',ino:'cpp',jsonl:'json',ndjson:'json',geojson:'json',justfile:'make',raku:'perl',zshrc:'sh',bashrc:'sh',profile:'sh','objective-c':'objc',xsd:'xml',xsl:'xml',rss:'xml',atom:'xml',csproj:'xml',ex:'elixir',heex:'elixir',hrl:'erlang',lhs:'haskell',ss:'scheme',edn:'clojure',rmd:'md',mdx:'md',javascript:'js',jsx:'js',mjs:'js',cjs:'js',node:'js',typescript:'ts',tsx:'ts',py:'python',python3:'python',rb:'ruby',rs:'rust','c++':'cpp',cc:'cpp',cxx:'cpp',hpp:'cpp',h:'c',csharp:'cs','c#':'cs',kt:'kotlin',bash:'sh',zsh:'sh',shell:'sh',console:'sh',shellscript:'sh',powershell:'ps1',pwsh:'ps1',cmd:'bat',batch:'bat',yml:'yaml',htm:'html',xhtml:'html',plist:'xml',markdown:'md',patch:'diff',dockerfile:'docker',makefile:'make',golang:'go',hs:'haskell',ml:'ocaml','f#':'fsharp',fs:'fsharp',ex:'elixir',exs:'elixir',erl:'erlang',clj:'clojure',cljs:'clojure',el:'lisp',elisp:'lisp',emacs:'lisp',scm:'scheme',rkt:'racket',jl:'julia',tex:'latex',typ:'typst',gql:'graphql',protobuf:'proto',terraform:'hcl',tf:'hcl',vimscript:'vim',viml:'vim',f90:'fortran',delphi:'pascal',pas:'pascal',solidity:'sol',sv:'verilog',systemverilog:'verilog',vhd:'vhdl',plaintext:'text',txt:'text',text:'text',nginx:'conf',apache:'conf',cfg:'conf',properties:'ini',dotenv:'env',hlsl:'glsl',frag:'glsl',vert:'glsl',m:'objc',mm:'objc',objectivec:'objc',groovy:'groovy',gradle:'groovy',kts:'kotlin',cr:'crystal',coffeescript:'coffee',ps:'ps1',vba:'vb',vbnet:'vb',asm:'asm',nasm:'asm',s:'asm',sql:'sql',psql:'sql',mysql:'sql',sqlite:'sql',plsql:'sql',jsonc:'json',json5:'json',cl:'lisp','common-lisp':'lisp',purs:'purescript',sol:'sol'}
+
+/* ---------- language detection ---------- */
+const RULES=[
+['c',/#include\s*<[\w\/]+\.h>/,3],['c',/\bint\s+main\s*\(/,2],['c',/\b(?:printf|malloc|free|sizeof|memcpy|strlen|NULL)\b/,1],['c',/->\w/,.5],['c',/^\w[\w \t*]*\b\w+\s*\([^)]*\)\s*\{/m,2],['c',/\b(?:unsigned|typedef|struct)\b/,1],
+['cpp',/#include\s*<(?:iostream|vector|string|map|memory|algorithm|cstdio|cstdlib)>/,4],['cpp',/\bstd::/,3],['cpp',/\btemplate\s*</,2.5],['cpp',/\b(?:nullptr|constexpr|namespace|public:|private:)/,2],
+['objc',/#import\s*[<"]/,3],['objc',/@(?:interface|implementation|end|property)\b/,4],
+['cs',/\busing System(?:\.\w+)*;/,5],['cs',/\bConsole\.Write/,4],['cs',/\{\s*get;/,4],['cs',/\bnamespace\s+[\w.]+\s*[{;]/,1.5],['cs',/\b(?:public|private|internal) (?:static |async |override )*(?:void|string|int|bool|Task)\b/,1],['cs',/\bvar \w+ = new\b/,1.5],
+['java',/\bSystem\.out\.print/,5],['java',/\bimport java\./,5],['java',/\bpublic static void main\s*\(String/,5],['java',/@Override/,2],['java',/^package [\w.]+;/m,3],['java',/\bpublic (?:final )?class\b/,1.5],['java',/\b(?:public|private|protected) (?:static )?(?:final )?[\w<>\[\],]+ \w+\s*[(;=]/,2.5],
+['kotlin',/\bfun \w+\s*\(/,2.5],['kotlin',/\bval \w+\s*(?::|=)/,1.5],['kotlin',/\bdata class\b/,3],['kotlin',/\bimport kotlin/,5],['kotlin',/^package [\w.]+\s*$/m,1],
+['scala',/\bcase class\b/,4],['scala',/\bobject \w+(?: extends \w+)?\s*\{/,2.5],['scala',/\bdef \w+(?:\[.*?\])?\(.*\):\s*\w+.*=/,3],['scala',/\bimport scala\./,5],
+['groovy',/\bdef \w+\s*=/,1.5],['groovy',/\b(?:plugins|dependencies|repositories)\s*\{/,3],
+['swift',/\bimport (?:SwiftUI|Foundation|UIKit|Cocoa)\b/,5],['swift',/\bfunc \w+\(.*\)\s*(?:async\s*)?(?:throws\s*)?->/,2],['swift',/\b(?:guard let|if let)\b/,3],['swift',/\bvar \w+: \w+/,1],['swift',/: View\s*\{/,4],['swift',/\bfunc \w+\(/,1],
+['go',/^package \w+\s*$/m,3],['go',/\bfunc (?:\(\w+ \*?\w+\) )?\w+\(/,3],['go',/:= /,1],['go',/\bfmt\.\w+/,3],['go',/^import \(/m,3],['go',/\berr != nil\b/,5],['go',/\bchan\b|\bgo func\b/,2],
+['rust',/\bfn \w+(?:<.*?>)?\(/,2],['rust',/\blet mut\b/,4],['rust',/\bimpl\b/,2],['rust',/\buse \w+(?:::\w+)+/,3],['rust',/\b(?:println|vec|format|eprintln|panic)!/,4],['rust',/&(?:str|mut)\b/,3],['rust',/\b(?:pub fn|pub struct|mod \w+;)/,2],
+['zig',/@import\("std"\)/,7],['zig',/\bcomptime\b/,3],['zig',/\bpub fn\b/,1],['zig',/@\w+\(/,1],
+['d',/^import std\.\w+;/m,5],['d',/\bwriteln\(/,1],
+['js',/\b(?:const|let) \w+ = /,1],['js',/=>/,1],['js',/\bfunction\s*\w*\s*\(/,1.5],['js',/\bconsole\.log\(/,2],['js',/\brequire\(['"]/,2.5],['js',/\bdocument\.\w+|\bwindow\.\w+/,3],['js',/^\s*(?:import .* from ['"]|export (?:default|const|function))/m,2],['js',/===|!==/,1.5],['js',/\bundefined\b/,1],['js',/\bconstructor\s*\(|\bthis\.\w+\s*=/,2],
+['ts',/:\s*(?:string|number|boolean|any|void|unknown)\b/,3],['ts',/\binterface \w+(?:<.*?>)?\s*\{/,2.5],['ts',/^\s*(?:export )?type \w+(?:<.*?>)? = /m,3],['ts',/\bas const\b|\bReadonly<|\bPromise</,2.5],['ts',/\b(?:private|public|readonly) \w+:/,2],
+['python',/^\s*def \w+\(.*\)\s*(?:->.*)?:\s*$/m,4],['python',/^\s*(?:import \w+|from [\w.]+ import)/m,3],['python',/\bself\b/,1.5],['python',/\belif\b/,4],['python',/\bprint\(/,1],['python',/\b(?:None|True|False)\b/,1.5],['python',/__\w+__/,2],['python',/^\s*class \w+(?:\(.*\))?:\s*$/m,3],['python',/^\s*(?:for|while|if|with|elif|else|try|except)\b.*:\s*$/m,3],['python',/\brange\(|\bf"|\blen\(/,1.5],
+['ruby',/^\s*def \w+[?!]?(?:\(.*\))?\s*$/m,2],['ruby',/^\s*end\s*$/m,1.5],['ruby',/\bputs\b/,2],['ruby',/\brequire ['"]/,2],['ruby',/\.each\b.*\bdo\b|\bdo \|\w+(?:, *\w+)*\|/,4],['ruby',/\battr_(?:accessor|reader|writer)\b/,4],['ruby',/\bunless\b/,1.5],['ruby',/\belsif\b/,3],
+['php',/<\?php/,10],['php',/\$\w+\s*=/,1.5],['php',/\becho\b/,1],['php',/\bfunction \w+\s*\(\$/,4],['php',/\$this->/,4],
+['perl',/\bmy [$@%]\w+/,4],['perl',/\buse strict;/,6],['perl',/=~\s*[ms]?\//,2],['perl',/\bsub \w+\s*\{/,3],
+['lua',/\blocal \w+\s*=/,3],['lua',/\bthen\b/,1],['lua',/~=/,2],['lua',/\belseif\b/,2],['lua',/--\[\[/,4],['lua',/\bfunction\b[\s\S]*\bend\b/,1],['lua',/\bnil\b/,1.5],['lua',/^\s*(?:local )?function [\w.:]+\([^)]*\)\s*$/m,3],
+['sh',/^#!.*\b(?:ba|z|da|k)?sh\b/,9],['sh',/^\s*(?:if \[\[?|fi\b|then$|done$|esac$|do$)/m,3],['sh',/^\s*(?:echo|export|sudo|cd|apt(?:-get)?|brew|npm|pip|git|curl|wget|chmod|mkdir|docker|yarn|cargo|make) /m,2.5],['sh',/\$\(|\$\{\w+/,1.5],['sh',/\|\s*(?:grep|sed|awk|xargs|sort|head|tail|wc)\b/,2.5],['sh',/^\s*[$%] \w/m,2],
+['fish',/\bset -[gxlUe]+ /,4],['fish',/\$argv\b/,4],['fish',/^#!.*\bfish\b/,9],
+['ps1',/\b(?:Get|Set|New|Write|Remove|Invoke|Import|Start)-[A-Z]\w+/,5],['ps1',/\s-(?:eq|ne|gt|lt|like|match)\s/,2],['ps1',/\[Parameter\(|\$PSScriptRoot|\$env:/,4],
+['bat',/^@echo off/mi,8],['bat',/^\s*rem /mi,2],['bat',/%~?\w+%/,2],['bat',/^\s*goto :?\w+/mi,2],
+['sql',/\bselect\b[\s\S]+?\bfrom\b/i,4],['sql',/\b(?:insert into|create table|update \w+ set|delete from|alter table|create (?:unique )?index)\b/i,5],['sql',/\bwhere\b/i,1],['sql',/\b(?:inner |left |right )?join\b/i,1.5],
+['html',/<!doctype html|<html[\s>]/i,9],['html',/<\/?(?:div|span|p|a|body|head|script|style|ul|li|table|img|br|section|button|form|input|meta|link)\b[^>]*>/i,2.5],
+['xml',/^\s*<\?xml/,10],['xml',/<\/[\w:.-]+>/,.5],['xml',/xmlns(?::\w+)?=/,3],['svg',/<svg[\s>]/,6],
+['vue',/^<template>[\s\S]*<script/m,8],
+['css',/^[ \t]*[.#:*\w][\w .#:,>+~*()\[\]="'-]{0,80}\{[ \t]*$/m,1.5],['css',/^\s*[\w-]+\s*:\s*[^;{]+;\s*$/m,2],['css',/@media\b|@import\b|@keyframes\b|@font-face\b/,4],['css',/\b\d+(?:px|em|rem|vh|vw)\b/,2],['css',/:\s*#[\da-f]{3,6}\b/i,1.5],['css',/^[^{}\n]+\{[^{}]*?[\w-]+\s*:[^;{}]+;?\s*\}/m,3],
+['scss',/\$[\w-]+\s*:/,3],['scss',/@mixin|@include|&:hover|&\.|&-/,3],['less',/@[\w-]+\s*:[^;]+;/,2],['less',/\.[\w-]+\(\)\s*;/,3],
+['yaml',/^\s*[\w-]+:\s+\S/m,1],['yaml',/^\s*- [\w-]+:/m,2],['yaml',/^---\s*$/m,2],['yaml',/^\s*[\w-]+:\s*$/m,1],['yaml',/^\s*- \S/m,.5],
+['toml',/^\[[\w.-]+\]\s*$/m,2],['toml',/^[\w-]+\s*=\s*["\d\[tf{]/m,2],['toml',/^\[\[[\w.-]+\]\]$/m,4],
+['ini',/^\[[^\]]+\]\s*$/m,1.5],['ini',/^\s*[\w.-]+\s*=\s*[^"\[\n]*$/m,1],['ini',/^;/m,1],
+['env',/^[A-Z][A-Z\d_]+=\S*$/m,2.5],
+['conf',/^\s*(?:server|location|upstream|http|events)\s*[\w/~^.\\-]*\s*\{/m,4],['conf',/^\s*(?:listen|server_name|proxy_pass|root|include)\s+[^;]+;/m,3],
+['md',/^#{1,6} \S/m,2.5],['md',/^```/m,3],['md',/\[[^\]\n]+\]\([^)\n]+\)/,2],['md',/^\s*[-*] \S/m,1],['md',/\*\*\S[^*]*\*\*/,1.5],['md',/^>\s/m,1],['md',/^\|.*\|\s*$\n^\|[\s:|-]+\|\s*$/m,4],
+['diff',/^@@ -\d+(?:,\d+)? \+\d+/m,7],['diff',/^(?:\+\+\+|---) \S/m,2],['diff',/^diff --git/m,7],
+['log',/^\[?\d{4}-\d\d-\d\d[T ][\d:.,]+.*\b(?:INFO|WARN|ERROR|DEBUG)/m,6],['log',/^\[?(?:INFO|WARN|ERROR|DEBUG)\]?\s/m,3],
+['docker',/^FROM \S+/m,4],['docker',/^(?:RUN|COPY|WORKDIR|CMD|ENTRYPOINT|ENV|EXPOSE|ARG) /m,2.5],
+['make',/^[\w.%\/-]+:.*\n\t/m,4],['make',/\$\(\w+\)/,1.5],['make',/^\.PHONY:/m,6],['make',/^\w+\s*[:?+]?=/m,1],
+['cmake',/\b(?:cmake_minimum_required|add_executable|add_library|target_link_libraries|find_package)\s*\(/i,6],
+['haskell',/^\w+\s+::\s+/m,4],['haskell',/\bwhere\s*$/m,1.5],['haskell',/^import (?:qualified )?[A-Z][\w.]*/m,3],['haskell',/\bdo\s*$/m,1],['haskell',/^data \w+.*=/m,3],['haskell',/^module [A-Z][\w.]* (?:\(|where)/m,4],
+['elm',/^module \w+(?:\.\w+)* exposing/m,7],['elm',/^import \w+(?:\.\w+)* exposing/m,4],
+['ocaml',/\blet rec\b/,3],['ocaml',/\bmatch .* with\b/,3],['ocaml',/;;/,2],['ocaml',/\bfun \w+ ->/,2],['ocaml',/\(\*/,1.5],['ocaml',/\bmodule \w+ = struct\b/,5],
+['fsharp',/\blet mutable\b/,3],['fsharp',/\|>/,1.5],['fsharp',/\bprintfn\b/,4],['fsharp',/^open System/m,4],
+['elixir',/\bdefmodule\b/,6],['elixir',/\bdefp? \w+.*\bdo\b/,3],['elixir',/\bIO\.(?:puts|inspect)\b/,4],['elixir',/\|>/,1],['elixir',/%\{/,1.5],
+['erlang',/^-module\(/m,7],['erlang',/^-export\(/m,6],['erlang',/->\s*$/m,.5],
+['gleam',/^import gleam\//m,7],['gleam',/\bpub fn \w+\(.*\)\s*->/,2],
+['clojure',/\(defn-? /,4],['clojure',/\(ns /,5],['clojure',/\(let \[/,4],
+['lisp',/\(defun /,5],['lisp',/\(setq /,3],['lisp',/^\s*;;/m,1.5],['scheme',/\(define /,4],['racket',/^#lang /m,9],
+['r',/<-/,1.5],['r',/\blibrary\(/,4],['r',/\bdata\.frame\b|\bc\(/,2],['r',/\$\w+/,.3],['r',/%>%|\|>/,2],
+['julia',/^\s*function \w+\(.*\)\s*$/m,1],['julia',/^\s*end\s*$/m,.5],['julia',/^using \w+/m,2],['julia',/::\w+/,1],['julia',/\bprintln\(/,.5],['julia',/\.\+|\.\*|\.\^/,1],
+['dart',/\bvoid main\(\)/,2],['dart',/^import 'package:/m,7],['dart',/\bfinal \w+ = /,1],['dart',/\bWidget build\b/,5],
+['nim',/\bproc \w+\*?\s*[(\[]/,5],['nim',/\becho\b/,.5],['nim',/^import \w+(?:, \w+)*$/m,1],
+['odin',/:: proc\b/,5],['odin',/^package \w+$/m,1],['odin',/\bfmt\.println\b/,1],
+['v',/\bfn main\(\)/,1],['v',/\bmut \w+ :=/,4],
+['vb',/\bDim \w+ As\b/i,5],['vb',/\bEnd (?:Sub|Function|If|Module)\b/i,4],
+['asm',/^\s*(?:mov|push|pop|jmp|call|ret|lea|add|sub|xor|cmp|jne|je|jz|syscall|int)\s/mi,2],['asm',/^\s*\.(?:text|data|globl|global|section|bss)\b/m,4],['asm',/\b[re](?:ax|bx|cx|dx|sp|bp)\b|%[re]?[abcd]x/,2],['asm',/^\w+:\s*$/m,1],
+['latex',/\\(?:documentclass|begin\{|usepackage|section\{|end\{|frac\{)/,5],
+['typst',/^#(?:set|show|let|import) /m,5],['typst',/^=+ \S/m,1],
+['nix',/\bmkDerivation\b|\bpkgs\.\w+|<nixpkgs>/,5],['nix',/\binherit\b/,3],['nix',/^\s*\{[\w\s,?.]*\}:/m,4],
+['graphql',/^\s*(?:query|mutation|subscription|fragment)\b\s*\w*\s*[({]/m,5],['graphql',/^\s*type \w+(?: implements \w+)? \{/m,2],
+['proto',/^syntax = "proto[23]";/m,9],['proto',/^\s*message \w+ \{/m,4],
+['hcl',/^resource "\w+" "\w+"/m,7],['hcl',/^(?:variable|provider|module|output|data|terraform) /m,3],
+['vim',/^\s*(?:let [gs]:|set \w+|nnoremap|inoremap|autocmd|function!|Plug ')/m,4],
+['matlab',/^\s*function \[?.*\]?\s*=\s*\w+\(/m,4],['matlab',/^\s*%/m,1],['matlab',/\b(?:disp|zeros|fprintf|ones)\(/,2],['matlab',/\bend\s*$/m,.5],
+['fortran',/^\s*(?:program|subroutine|module|implicit none)\b/mi,5],['fortran',/\bend (?:program|subroutine|do|if)\b/i,3],
+['pascal',/\bbegin\b[\s\S]*\bend\./i,4],['pascal',/\bprocedure \w+|\bwriteln\(/i,3],['pascal',/^\s*uses /mi,2],
+['ada',/\bprocedure \w+ is\b/i,5],['ada',/^with Ada\./m,7],
+['glsl',/\bgl_(?:Position|FragColor|FragCoord)\b/,6],['glsl',/\b(?:uniform|varying|attribute) /,3],['glsl',/\bvec[234]\(/,2],['glsl',/^#version \d+/m,3],
+['wgsl',/@(?:vertex|fragment|compute|group|binding)\b/,6],['wgsl',/\bvec[234]<f32>|vec[234]f\b/,3],
+['sol',/\bpragma solidity\b/,9],['sol',/\bcontract \w+ (?:is \w+ )?\{/,4],
+['verilog',/\bendmodule\b/,7],['verilog',/\balways @/,5],['verilog',/\bmodule \w+\s*[(#]/,2],
+['vhdl',/\bentity \w+ is\b/i,5],['vhdl',/\barchitecture \w+ of\b/i,7],
+['awk',/^\s*BEGIN\s*\{/m,4],['awk',/\$\d\b/,1],['awk',/\bprint \$\d/,3],
+['tcl',/\bproc \w+ \{/,4],['tcl',/\bset \w+ \[/,3],
+['prolog',/^\w+\(.*\)\s*:-/m,4],['prolog',/:-\s*$/m,2],
+['coffee',/->\s*$/m,1],['coffee',/^\s*\w+\s*=\s*\(.*\)\s*->/m,4],
+['crystal',/\bdef \w+.*:\s*\w+/,1],
+]
+const RULEG=RULES.map(([id,re,w])=>[id,new RegExp(re.source,re.flags+'g'),w])
+function detect(s){
+  const h=s.length>6000?s.slice(0,6000):s,t=h.trimStart()
+  const sb=/^#!\s*\S*?(?:\/env\s+(?:-S\s+)?)?(\w+)/.exec(t)
+  if(sb){const m={python:'python',python3:'python',node:'js',deno:'ts',bun:'ts',bash:'sh',sh:'sh',zsh:'sh',dash:'sh',ksh:'sh',fish:'fish',ruby:'ruby',perl:'perl',php:'php',lua:'lua',Rscript:'r',julia:'julia',awk:'awk',tclsh:'tcl',pwsh:'ps1',elixir:'elixir',escript:'erlang',crystal:'crystal'};if(m[sb[1]])return m[sb[1]]}
+  if(/^[{\[]/.test(t)&&/[}\]]\s*$/.test(s)){try{JSON.parse(s);return'json'}catch(e){}}
+  const L=h.split('\n',12).filter(l=>l.trim())
+  if(L.length>=3)for(const d of[',','\t']){const n=L[0].split(d).length;if(n>2&&L.every(l=>l.split(d).length==n)&&!/[;{}]$/.test(L[0]))return d==','?'csv':'tsv'}
+  if(/^(?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) \S+ HTTP\/|^HTTP\/[\d.]+ \d{3}/.test(t))return'http'
+  const sc={}
+  for(const[id,g,w]of RULEG){
+    g.lastIndex=0;let n=0;while(n<4&&g.exec(h))n++
+    if(n)sc[id]=(sc[id]||0)+w*(1+(n-1)*.3)
+  }
+  // shared tokens: decide between relatives
+  if(sc.ts&&sc.js)sc.ts+=sc.js*.6
+  if(sc.cpp&&sc.c)sc.cpp+=sc.c*.6
+  if(sc.objc&&sc.c)sc.objc+=sc.c*.6
+  if(sc.scss&&sc.css)sc.scss+=sc.css
+  if(sc.less&&sc.css)sc.less+=sc.css
+  if(sc.svg&&sc.xml)sc.svg+=sc.xml
+  if(sc.vue&&sc.html)sc.vue+=sc.html
+  if(sc.html>=2.5)sc.html+=(sc.css||0)+(sc.less||0)+(sc.scss||0)+(sc.js||0)
+  if(sc.elm&&sc.haskell)sc.elm+=sc.haskell
+  if(sc.racket&&sc.scheme)sc.racket+=sc.scheme
+  if(sc.fish&&sc.sh)sc.fish+=sc.sh
+  let best='',bs=0;for(const k in sc)if(sc[k]>bs){bs=sc[k];best=k}
+  if(bs>=2.5)return best
+  const sym=(h.match(/[{};=<>\[\]]/g)||[]).length/(h.length||1)
+  return sym>.02&&/[;{}]/.test(h)?'code':'text'
+}
+
+/* ---------- state ---------- */
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}}
+let lang='',det='text',cur='text',key=null,salt=null,sealed=null,locked=false,range=null,lastTxt=null,data='',gen=0,lastHash=null,wrap=store.get('pw')=='1'
+for(const id of ORDER){if(id[0]=='_')continue;const o=document.createElement('option');o.value=id;o.textContent=LANGS[id].name;sel.append(o)}
+const auto=document.createElement('option');auto.value='';sel.prepend(auto)
+;[...sel.options].slice(1).sort((a,b)=>a.text.localeCompare(b.text)).forEach(o=>sel.append(o))
+const EXT={};for(const id of ORDER)if(id[0]!='_'&&id!='code'&&id!='text')EXT[LANGS[id].ext.toLowerCase()]??=id
+for(const a in ALIAS)EXT[a]??=ALIAS[a]
+Object.assign(EXT,{dockerfile:'docker',makefile:'make',gnumakefile:'make',cmakelists:'cmake',h:'c',m:'objc',v:'verilog',txt:'text'})
+
+/* ---------- render ---------- */
+let rq=0,lines=0
+function render(){
+  rq=0
+  const s=ta.value
+  if(s!==lastTxt){
+    lastTxt=s
+    if(!lang)det=detect(s)
+    cur=lang||det
+    auto.textContent='auto'+(s&&!lang?': '+LANGS[det].name.toLowerCase():'')
+    const html=s.length>2e6?E(s):hl(s,cur)
+    hlp.innerHTML='<div>'+html.split('\n').join('</div><div>')+'</div>'
+    const n=hlp.childElementCount
+    if(n!==lines){lines=n;let g='';for(let i=1;i<=n;i++)g+=i+'\n';gut.textContent=g}
+    const f=s.match(/^\s*(.{1,60})/);document.title=f?f[1].trim()+' · paste':'paste'
+  }
+  mark()
+}
+function schedule(){
+  if(rq)return
+  const n=ta.value.length;rq=1
+  if(n<5e4)render();else if(n<3e5)requestAnimationFrame(render);else setTimeout(render,120)
+}
+function mark(){
+  for(const d of hlp.querySelectorAll('.L'))d.classList.remove('L')
+  if(range)for(let i=range[0];i<=range[1]&&i<=lines;i++)hlp.children[i-1].classList.add('L')
+}
+
+/* ---------- encoding ---------- */
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const b64d=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+const sub=window.crypto&&crypto.subtle
+async function derive(p,sl){const k=await sub.importKey('raw',TE.encode(p),'PBKDF2',false,['deriveKey']);return sub.deriveKey({name:'PBKDF2',salt:sl,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(u){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await sub.encrypt({name:'AES-GCM',iv,tagLength:96},key,u))
+  const r=new Uint8Array(21+c.length);r[0]=1;r.set(salt,1);r.set(iv,9);r.set(c,21);return r
+}
+async function unseal(u,k){return new Uint8Array(await sub.decrypt({name:'AES-GCM',iv:u.subarray(9,21),tagLength:96},k,u.subarray(21)))}
+
+// heavy work goes to a worker built from the codec script; anything small, or no worker, runs inline
+let worker=null,wid=0,etimer=0,eseq=0
+const pend=new Map
+try{
+  worker=new Worker(URL.createObjectURL(new Blob([$('cx').textContent+';onmessage=e=>{const d=e.data;try{postMessage({id:d.id,r:d.u?unpack(d.u):pack(d.t,d.l)})}catch(x){postMessage({id:d.id,e:1})}}'],{type:'text/javascript'})))
+  worker.onmessage=e=>{const f=pend.get(e.data.id);pend.delete(e.data.id);f&&f(e.data)}
+  worker.onerror=()=>{worker=null;for(const f of pend.values())f(null);pend.clear()}
+}catch(e){worker=null}
+function job(msg,inline,small){
+  if(!worker||small)return new Promise(r=>r(inline()))
+  return new Promise((ok,no)=>{const id=++wid;pend.set(id,d=>!d?ok(inline()):d.e?no(0):ok(d.r));worker.postMessage(Object.assign({id},msg))})
+}
+const packAsync=(t,l)=>job({t,l},()=>pack(t,l),t.length<4096)
+const unpackAsync=u=>job({u},()=>unpack(u),u.length<1500)
+
+function encodeSoon(){clearTimeout(etimer);etimer=setTimeout(encode,ta.value.length<20000?60:250)}
+async function encode(){
+  if(locked)return
+  const seq=++eseq,g=gen,t=ta.value
+  if(!t){data='';return publish()}
+  let u=await packAsync(t,lang)
+  if(key)u=await seal(u)
+  if(seq!==eseq||g!==gen)return
+  data=b64e(u);publish()
+}
+function publish(){
+  const h=data?'#'+data+(range?'~'+range[0]+(range[1]>range[0]?'-'+range[1]:''):''):''
+  if(location.hash!==h)try{history.replaceState(null,'',h||location.pathname+location.search)}catch(e){st.textContent='too large for a link';st.className='big';return}
+  lastHash=location.hash
+  const n=TE.encode(ta.value).length,len=location.href.length
+  st.textContent=ta.value?`${lines} line${lines>1?'s':''} · ${fmt(n)} → ${fmt(len)}`+(key?' · locked':''):''
+  st.className=len>65536?'big':''
+  st.title=ta.value?'text size → link length'+(len>65536?'. some apps cut links this long':''):''
+}
+const fmt=n=>n<1000?n+' B':n<1e6?(n/1e3).toFixed(n<1e4?1:0)+' kB':(n/1e6).toFixed(1)+' MB'
+
+/* ---------- loading ---------- */
+async function load(){
+  if(location.hash===lastHash)return
+  lastHash=location.hash
+  clearTimeout(etimer);eseq++
+  const g=++gen,m=/^#?([\w-]*)(?:~(\d+)(?:-(\d+))?)?$/.exec(location.hash)
+  range=m&&m[2]?[+m[2],+(m[3]||m[2])].sort((a,b)=>a-b):null
+  data=m?m[1]:''
+  key=null;salt=null;showLock(false)
+  if(!data){set('','');ta.focus();return}
+  let u
+  try{u=b64d(data)}catch(e){return fail()}
+  if(u[0]===1){
+    if(u.length<34)return fail()
+    sealed=u;salt=u.slice(1,9);ta.value='';lastTxt=null;render();st.textContent='';showLock(true);return
+  }
+  if(u.length>1500)st.textContent='opening…'
+  try{const r=await unpackAsync(u);if(g===gen)set(r.t,r.lang)}catch(e){if(g===gen)fail()}
+}
+function fail(){ta.value='';lastTxt=null;render();lockBtn();st.textContent='broken link';st.className='big'}
+function set(t,l){
+  lang=LANGS[l]?l:'';sel.value=lang
+  ta.value=t;lastTxt=null;render();publish();lockBtn()
+  if(range)requestAnimationFrame(()=>{const d=hlp.children[range[0]-1];if(d)ed.scrollTop=d.offsetTop-ed.clientHeight/3})
+}
+function showLock(on){
+  locked=on;document.body.classList.toggle('locked',on);$('lock').hidden=!on;ta.readOnly=on;pwi.hidden=true
+  if(on){$('lmsg').textContent='locked';$('lmsg').className='';$('lpw').value='';$('lpw').focus()}
+}
+$('lock').onsubmit=async e=>{
+  e.preventDefault()
+  const p=$('lpw').value,g=gen;if(!p)return
+  if(!sub){$('lmsg').textContent='needs https';$('lmsg').className='e';return}
+  $('lmsg').textContent='opening…';$('lmsg').className=''
+  let r,k
+  try{k=await derive(p,salt);r=await unseal(sealed,k)}
+  catch(err){if(g===gen){$('lmsg').textContent='wrong password';$('lmsg').className='e';$('lpw').select()}return}
+  try{r=await unpackAsync(r)}catch(err){if(g===gen){showLock(false);fail()}return}
+  if(g!==gen)return
+  key=k;showLock(false);set(r.t,r.lang);ta.focus()
+}
+
+/* ---------- editing ---------- */
+ta.addEventListener('input',()=>{schedule();encodeSoon()})
+function indentUnit(){const m=ta.value.match(/^(\t| +)\S/m);return m?(m[1][0]=='\t'?'\t':' '.repeat(Math.min(m[1].length,8))):'    '}
+function insert(s){if(!document.execCommand('insertText',false,s)){ta.setRangeText(s,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}
+function lineSpan(v,a,b){const ls=v.lastIndexOf('\n',a-1)+1;let le=v.indexOf('\n',b-(b>a&&v[b-1]=='\n'?1:0));if(le<0)le=v.length;return[ls,le]}
+const CMT={python:'#',ruby:'#',crystal:'#',sh:'#',fish:'#',ps1:'#',perl:'#',r:'#',julia:'#',elixir:'#',yaml:'#',toml:'#',conf:'#',env:'#',docker:'#',make:'#',cmake:'#',nim:'#',coffee:'#',graphql:'#',awk:'#',tcl:'#',nix:'#',hcl:'#',ini:';',lua:'--',sql:'--',haskell:'--',elm:'--',purescript:'--',ada:'--',vhdl:'--',lisp:';',clojure:';',scheme:';',racket:';',asm:';',erlang:'%',prolog:'%',matlab:'%',latex:'%',vb:"'",fortran:'!',vim:'"',bat:'rem',http:'#'}
+const NOCMT=S('html xml svg vue md text diff log json csv tsv css scss less')
+function comment(){
+  if(NOCMT.has(cur))return
+  const c=CMT[cur]||'//',v=ta.value,a=ta.selectionStart,b=ta.selectionEnd,[ls,le]=lineSpan(v,a,b),blk=v.slice(ls,le),L=blk.split('\n')
+  const esc=c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp('^(\\s*)'+esc+' ?')
+  const filled=L.filter(l=>l.trim()),off=filled.length&&filled.every(l=>re.test(l))
+  const ind=Math.min(...filled.map(l=>l.match(/^\s*/)[0].length),1e9)
+  const out=L.map(l=>!l.trim()?l:off?l.replace(re,'$1'):l.slice(0,ind)+c+' '+l.slice(ind)).join('\n')
+  ta.setSelectionRange(ls,le);insert(out)
+  if(a===b){const p=Math.max(ls,a+out.length-blk.length);ta.setSelectionRange(p,p)}else ta.setSelectionRange(ls,ls+out.length)
+}
+ta.addEventListener('keydown',e=>{
+  if(e.isComposing||e.keyCode===229||ta.readOnly)return
+  const v=ta.value,a=ta.selectionStart,b=ta.selectionEnd,mod=e.ctrlKey||e.metaKey
+  if(e.key=='Tab'&&!mod&&!e.altKey){
+    e.preventDefault()
+    const u=indentUnit()
+    if(a===b&&!e.shiftKey){insert(u);return}
+    const[ls,le]=lineSpan(v,a,b),blk=v.slice(ls,le)
+    const out=e.shiftKey?blk.replace(/^(?:\t| {1,8})/gm,m=>m[0]=='\t'?'':m.slice(0,Math.max(0,m.length-u.length))):blk.replace(/^(?=.)/gm,u)
+    if(out===blk)return
+    ta.setSelectionRange(ls,le);insert(out)
+    if(a===b){const p=Math.max(ls,a+out.length-blk.length);ta.setSelectionRange(p,p)}else ta.setSelectionRange(ls,ls+out.length)
+  }else if(e.key=='Enter'&&!e.shiftKey&&!mod&&!e.altKey){
+    const ls=v.lastIndexOf('\n',a-1)+1,ind=v.slice(ls,a).match(/^[ \t]*/)[0],prev=v.slice(ls,a).trimEnd(),next=v[b]||''
+    const add=/[{(\[]$/.test(prev)||/:$/.test(prev)&&!/^\s*(?:\/\/|#|--)/.test(prev)&&/^\s*(?:def|class|if|elif|else|for|while|try|except|finally|with|match|case|async)\b|^\s*[\w-]+:$|=>\s*$/.test(prev)?indentUnit():''
+    e.preventDefault()
+    if(add&&/[})\]]/.test(next)){const p=a+1+ind.length+add.length;insert('\n'+ind+add+'\n'+ind);ta.setSelectionRange(p,p)}
+    else insert('\n'+ind+add)
+  }else if(/^[}\])]$/.test(e.key)&&!mod&&a===b){
+    const ls=v.lastIndexOf('\n',a-1)+1,before=v.slice(ls,a),u=indentUnit()
+    if(before.length&&!before.trim()&&before.endsWith(u)){e.preventDefault();ta.setSelectionRange(a-u.length,a);insert(e.key)}
+  }else if(mod&&e.key=='/'){e.preventDefault();comment()}
+  else if(e.key=='Escape')ta.blur()
+})
+document.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey
+  if(mod&&!e.shiftKey&&e.key=='s'){e.preventDefault();copy()}
+  else if(mod&&e.key=='o'){e.preventDefault();if(!locked)$('file').click()}
+  else if(e.altKey&&e.code=='KeyZ'){e.preventDefault();$('bwrap').click()}
+})
+
+/* ---------- files ---------- */
+async function openFile(f){
+  if(!f||locked)return
+  const t=await f.text(),name=f.name.toLowerCase(),x=EXT[name.split('.').pop()]||EXT[name.replace(/\..*/,'')]
+  ta.focus();ta.select();insert(t)
+  const l=x&&LANGS[x]&&x!=detect(t)?x:''
+  if(l!==lang){lang=l;sel.value=l;lastTxt=null;render();encodeSoon()}
+  ta.setSelectionRange(0,0);ed.scrollTop=0
+}
+$('file').onchange=()=>{openFile($('file').files[0]);$('file').value=''}
+ed.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()})
+ed.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){e.preventDefault();openFile(f)}})
+
+/* ---------- toolbar ---------- */
+async function copy(){
+  if(locked)return
+  clearTimeout(etimer);await encode()
+  const b=$('bcopy');try{await navigator.clipboard.writeText(location.href);b.textContent='copied'}catch(e){b.textContent='failed'}
+  setTimeout(()=>b.textContent='copy',1200)
+}
+$('bcopy').onclick=copy
+$('home').onclick=e=>{
+  e.preventDefault();if(!location.hash&&!ta.value)return ta.focus()
+  history.pushState(null,'',location.pathname+location.search);load()
+}
+const blob=()=>URL.createObjectURL(new Blob([ta.value],{type:'text/plain;charset=utf-8'}))
+$('braw').onclick=()=>{const u=blob();window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+$('bsave').onclick=()=>{
+  const a=document.createElement('a'),x=LANGS[cur].ext,f=(ta.value.match(/^\s*([\w.-]{1,40})/)||[,'paste'])[1].replace(/\.+$/,'')
+  a.href=blob();a.download=x=='Dockerfile'?x:(/^(?:#!|<|\/\/|\/\*|#)/.test(ta.value.trimStart())?'paste':f||'paste')+'.'+x;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)
+}
+sel.onchange=()=>{if(locked)return;lang=sel.value;lastTxt=null;render();encode()}
+function setWrap(){document.body.classList.toggle('w',wrap);$('bwrap').classList.toggle('on',wrap);ta.wrap=wrap?'soft':'off'}
+$('bwrap').onclick=()=>{wrap=!wrap;store.set('pw',wrap?'1':'0');setWrap()}
+setWrap()
+function lockBtn(){const b=$('block');b.textContent=key?'unlock':'lock';b.classList.toggle('on',!!key);b.title=key?'remove the password':'encrypt with a password';b.hidden=!sub}
+$('block').onclick=()=>{
+  if(locked)return
+  if(key){key=null;salt=null;lockBtn();encode();return}
+  pwi.hidden=!pwi.hidden;if(!pwi.hidden){pwi.value='';pwi.focus()}
+}
+pwi.onkeydown=async e=>{
+  if(e.key=='Escape'){pwi.hidden=true;ta.focus()}
+  if(e.key!='Enter')return
+  const p=pwi.value,g=gen;pwi.hidden=true
+  if(!p||locked)return
+  st.textContent='locking…'
+  const s=crypto.getRandomValues(new Uint8Array(8)),k=await derive(p,s)
+  if(g!==gen)return
+  salt=s;key=k;lockBtn();await encode();ta.focus()
+}
+pwi.onblur=()=>setTimeout(()=>pwi.hidden=true,150)
+
+/* ---------- line links ---------- */
+gut.onclick=e=>{
+  const r=gut.getBoundingClientRect(),n=Math.floor((e.clientY-r.top-parseFloat(getComputedStyle(gut).paddingTop))/parseFloat(getComputedStyle(gut).lineHeight))+1
+  if(n<1||n>lines)return
+  range=e.shiftKey&&range?[Math.min(range[0],n),Math.max(range[1],n)]:range&&range[0]==n&&range[1]==n?null:[n,n]
+  mark();if(data)publish()
+}
+
+addEventListener('hashchange',load)
+addEventListener('popstate',load)
+lockBtn()
+load()
+</script>
